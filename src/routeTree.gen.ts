@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LibraryRouteImport } from './routes/library'
 import { Route as ApiPublicHooksEnrichTracksRouteImport } from './routes/api/public/hooks/enrich-tracks'
 import { Route as ApiPublicHooksPollSpotifyRouteImport } from './routes/api/public/hooks/poll-spotify'
 import { Route as ApiPublicHooksProcessImportsRouteImport } from './routes/api/public/hooks/process-imports'
@@ -17,6 +18,11 @@ import { Route as ApiPublicHooksProcessImportsRouteImport } from './routes/api/p
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksEnrichTracksRoute =
@@ -40,12 +46,14 @@ const ApiPublicHooksProcessImportsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/library': typeof LibraryRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
   '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/library': typeof LibraryRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
   '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
@@ -53,6 +61,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/library': typeof LibraryRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
   '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
@@ -61,18 +70,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/library'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
     | '/api/public/hooks/process-imports'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/library'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
     | '/api/public/hooks/process-imports'
   id:
     | '__root__'
     | '/'
+    | '/library'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
     | '/api/public/hooks/process-imports'
@@ -80,6 +92,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LibraryRoute: typeof LibraryRoute
   ApiPublicHooksEnrichTracksRoute: typeof ApiPublicHooksEnrichTracksRoute
   ApiPublicHooksPollSpotifyRoute: typeof ApiPublicHooksPollSpotifyRoute
   ApiPublicHooksProcessImportsRoute: typeof ApiPublicHooksProcessImportsRoute
@@ -92,6 +105,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/enrich-tracks': {
@@ -120,6 +140,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LibraryRoute: LibraryRoute,
   ApiPublicHooksEnrichTracksRoute: ApiPublicHooksEnrichTracksRoute,
   ApiPublicHooksPollSpotifyRoute: ApiPublicHooksPollSpotifyRoute,
   ApiPublicHooksProcessImportsRoute: ApiPublicHooksProcessImportsRoute,
