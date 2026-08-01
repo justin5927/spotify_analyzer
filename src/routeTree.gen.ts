@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DataRouteImport } from './routes/data'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as TracksTrackIdRouteImport } from './routes/tracks.$trackId'
@@ -20,6 +21,11 @@ import { Route as ApiPublicHooksProcessImportsRouteImport } from './routes/api/p
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataRoute = DataRouteImport.update({
+  id: '/data',
+  path: '/data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LibraryRoute = LibraryRouteImport.update({
@@ -58,6 +64,7 @@ const ApiPublicHooksProcessImportsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/data': typeof DataRoute
   '/library': typeof LibraryRoute
   '/patterns': typeof PatternsRoute
   '/tracks/$trackId': typeof TracksTrackIdRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/data': typeof DataRoute
   '/library': typeof LibraryRoute
   '/patterns': typeof PatternsRoute
   '/tracks/$trackId': typeof TracksTrackIdRoute
@@ -77,6 +85,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/data': typeof DataRoute
   '/library': typeof LibraryRoute
   '/patterns': typeof PatternsRoute
   '/tracks/$trackId': typeof TracksTrackIdRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/data'
     | '/library'
     | '/patterns'
     | '/tracks/$trackId'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/data'
     | '/library'
     | '/patterns'
     | '/tracks/$trackId'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/data'
     | '/library'
     | '/patterns'
     | '/tracks/$trackId'
@@ -116,6 +128,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DataRoute: typeof DataRoute
   LibraryRoute: typeof LibraryRoute
   PatternsRoute: typeof PatternsRoute
   TracksTrackIdRoute: typeof TracksTrackIdRoute
@@ -131,6 +144,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data': {
+      id: '/data'
+      path: '/data'
+      fullPath: '/data'
+      preLoaderRoute: typeof DataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/library': {
@@ -180,6 +200,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DataRoute: DataRoute,
   LibraryRoute: LibraryRoute,
   PatternsRoute: PatternsRoute,
   TracksTrackIdRoute: TracksTrackIdRoute,

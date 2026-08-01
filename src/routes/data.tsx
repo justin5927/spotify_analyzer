@@ -357,8 +357,9 @@ function DataPage() {
                     <span className="block truncate text-sm font-medium">{job.filename}</span>
                     <span className="block text-xs text-muted-foreground">
                       {formatDateTime(job.created_at)} ·{" "}
-                      {formatNumber(job.rows_ingested ?? 0)} of{" "}
-                      {formatNumber(job.rows_total ?? 0)} rows ingested
+                      {formatNumber(job.inserted_rows ?? 0)} inserted /{" "}
+                      {formatNumber(job.processed_rows ?? 0)} read of{" "}
+                      {formatNumber(job.total_rows ?? 0)} rows
                     </span>
                     {job.error && (
                       <span className="mt-1 block text-xs text-destructive">{job.error}</span>
