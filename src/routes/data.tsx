@@ -89,10 +89,10 @@ function DataPage() {
       return;
     }
 
-    const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
-    const expectedState = sessionStorage.getItem(PKCE_STATE_KEY);
-    sessionStorage.removeItem(PKCE_VERIFIER_KEY);
-    sessionStorage.removeItem(PKCE_STATE_KEY);
+    const verifier = localStorage.getItem(PKCE_VERIFIER_KEY);
+    const expectedState = localStorage.getItem(PKCE_STATE_KEY);
+    localStorage.removeItem(PKCE_VERIFIER_KEY);
+    localStorage.removeItem(PKCE_STATE_KEY);
 
     if (!verifier || !state || state !== expectedState) {
       toast.error("Connection state mismatch — please try connecting again.");
@@ -118,13 +118,24 @@ function DataPage() {
       const verifier = randomToken(48);
       const state = randomToken(16);
       const challenge = await codeChallengeFrom(verifier);
-      sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-      sessionStorage.setItem(PKCE_STATE_KEY, state);
+      localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+      localStorage.setItem(PKCE_STATE_KEY, state);
       const result = await startSpotifyAuth({
         data: { redirectUri: redirectUri(), codeChallenge: challenge, state },
       });
       if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
-      window.location.href = result.url;
+      // Spotify refuses to render inside an iframe (the Lovable preview), so
+      // open the authorization page in a top-level context instead.
+      const inIframe = window.self !== window.top;
+      if (inIframe) {
+        const opened = window.open(result.url, "_blank", "noopener,noreferrer");
+        if (!opened) {
+          throw new Error("Allow pop-ups for this preview, then try connecting again.");
+        }
+        toast.info("Finish signing in to Spotify in the new tab.");
+      } else {
+        window.location.href = result.url;
+      }
     },
     onError: (error: Error) => toast.error(error.message),
   });
