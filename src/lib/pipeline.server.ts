@@ -391,61 +391,12 @@ async function fetchAppleGenres(): Promise<number> {
   return isrcs.length;
 }
 
-/** Step C: resolve tempo/key/time signature. Rate-limited, one track at a time. */
-async function fetchTempo(): Promise<number> {
-  const db = await admin();
-  const { data: pending } = await db
-    .from("track_enrichment")
-    .select("isrc")
-    .eq("tempo_status", "pending")
-    .lt("attempts", 3)
-    .limit(TEMPO_BATCH);
-
-  if (!pending || pending.length === 0) return 0;
-
-  for (const row of pending) {
-    const { data: track } = await db
-      .from("tracks")
-      .select("name, artist_name")
-      .eq("isrc", row.isrc)
-      .limit(1)
-      .maybeSingle();
-
-    const result = await resolveTempo({
-      isrc: row.isrc,
-      title: track?.name ?? "",
-      artist: track?.artist_name ?? "",
-    });
-
-    await db
-      .from("track_enrichment")
-      .update({
-        tempo: result.tempo,
-        song_key: result.songKey,
-        time_signature: result.timeSignature,
-        tempo_source: result.source,
-        // No provider match means tempo is genuinely unavailable for this track;
-        // it still shows up everywhere else in the dashboard.
-        tempo_status: result.tempo === null ? "unavailable" : "resolved",
-      })
-      .eq("isrc", row.isrc);
-
-    // MusicBrainz asks for at most one request per second.
-    await new Promise((resolve) => setTimeout(resolve, 1_100));
-  }
-
-  return pending.length;
-}
-
 export async function runEnrichmentBatch() {
   const metadata = await fetchTrackMetadata().catch((error) => {
     console.warn("[enrich] metadata step failed", error);
     return 0;
   });
   const apple = await fetchAppleGenres();
-  const tempo = await fetchTempo().catch((error) => {
-    console.warn("[enrich] tempo step failed", error);
-    return 0;
-  });
-  return { metadata, apple, tempo };
+  // Tempo enrichment is disabled for now.
+  return { metadata, apple, tempo: 0 };
 }
