@@ -1,6 +1,5 @@
 import { lookupByIsrc, appleConfigured } from "./apple.server";
 import { getValidAccessToken, spotifyRequest } from "./spotify.server";
-import { resolveTempo } from "./tempo.server";
 
 export type PlayRow = {
   track_id: string;
@@ -226,7 +225,6 @@ export async function processImportBatch() {
 
 const METADATA_BATCH = 50;
 const APPLE_BATCH = 25;
-const TEMPO_BATCH = 6;
 
 /** Step A: pull ISRC + artist + album art from Spotify for newly seen tracks. */
 async function fetchTrackMetadata(): Promise<number> {
