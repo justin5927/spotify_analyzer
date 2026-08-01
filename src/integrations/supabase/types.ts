@@ -301,7 +301,140 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      stats_coverage: {
+        Args: never
+        Returns: {
+          earliest: string
+          import_plays: number
+          latest: string
+          live_plays: number
+          total_plays: number
+        }[]
+      }
+      stats_day_hour_heatmap: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: {
+          dow: number
+          hour: number
+          plays: number
+        }[]
+      }
+      stats_genre_tempo: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          avg_tempo: number
+          genre: string
+          max_tempo: number
+          min_tempo: number
+          plays: number
+          tracks: number
+        }[]
+      }
+      stats_hour_histogram: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: {
+          hour: number
+          ms_played: number
+          plays: number
+        }[]
+      }
+      stats_overview: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          first_play: string
+          last_play: string
+          total_ms: number
+          total_plays: number
+          unique_artists: number
+          unique_tracks: number
+        }[]
+      }
+      stats_pipeline: {
+        Args: never
+        Returns: {
+          enrichment_pending: number
+          enrichment_resolved: number
+          enrichment_total: number
+          metadata_pending: number
+          tempo_pending: number
+          tempo_resolved: number
+          tempo_unavailable: number
+          total_tracks: number
+          tracks_with_isrc: number
+        }[]
+      }
+      stats_timeline: {
+        Args: { p_bucket?: string; p_from: string; p_to: string }
+        Returns: {
+          bucket: string
+          ms_played: number
+          plays: number
+        }[]
+      }
+      stats_top_artists: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          artist_id: string
+          artist_name: string
+          image_url: string
+          ms_played: number
+          plays: number
+          tracks: number
+        }[]
+      }
+      stats_top_genres: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          genre: string
+          ms_played: number
+          plays: number
+          source: string
+        }[]
+      }
+      stats_top_tracks: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          album_image_url: string
+          artist_name: string
+          ms_played: number
+          name: string
+          plays: number
+          track_id: string
+        }[]
+      }
+      stats_track_detail: {
+        Args: { p_track_id: string }
+        Returns: {
+          album_image_url: string
+          album_name: string
+          apple_genres: string[]
+          apple_status: string
+          artist_id: string
+          artist_name: string
+          duration_ms: number
+          first_play: string
+          genres: string[]
+          isrc: string
+          last_play: string
+          name: string
+          song_key: string
+          sources: string[]
+          tempo: number
+          tempo_source: string
+          tempo_status: string
+          time_signature: string
+          total_ms: number
+          total_plays: number
+          track_id: string
+        }[]
+      }
+      stats_track_timeline: {
+        Args: { p_bucket?: string; p_track_id: string }
+        Returns: {
+          bucket: string
+          plays: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
