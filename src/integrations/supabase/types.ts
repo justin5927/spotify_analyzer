@@ -14,7 +14,288 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      artists: {
+        Row: {
+          artist_id: string
+          fetched_at: string
+          genres: string[]
+          image_url: string | null
+          name: string
+          popularity: number | null
+        }
+        Insert: {
+          artist_id: string
+          fetched_at?: string
+          genres?: string[]
+          image_url?: string | null
+          name: string
+          popularity?: number | null
+        }
+        Update: {
+          artist_id?: string
+          fetched_at?: string
+          genres?: string[]
+          image_url?: string | null
+          name?: string
+          popularity?: number | null
+        }
+        Relationships: []
+      }
+      import_jobs: {
+        Row: {
+          created_at: string
+          cursor_offset: number
+          error: string | null
+          filename: string
+          id: string
+          inserted_rows: number
+          processed_rows: number
+          skipped_rows: number
+          status: string
+          storage_path: string
+          total_rows: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          cursor_offset?: number
+          error?: string | null
+          filename: string
+          id?: string
+          inserted_rows?: number
+          processed_rows?: number
+          skipped_rows?: number
+          status?: string
+          storage_path: string
+          total_rows?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cursor_offset?: number
+          error?: string | null
+          filename?: string
+          id?: string
+          inserted_rows?: number
+          processed_rows?: number
+          skipped_rows?: number
+          status?: string
+          storage_path?: string
+          total_rows?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plays: {
+        Row: {
+          album_name: string | null
+          artist_name: string | null
+          created_at: string
+          id: number
+          ms_played: number | null
+          played_at: string
+          source: string
+          sources: string[]
+          track_id: string
+          track_name: string | null
+        }
+        Insert: {
+          album_name?: string | null
+          artist_name?: string | null
+          created_at?: string
+          id?: number
+          ms_played?: number | null
+          played_at: string
+          source: string
+          sources?: string[]
+          track_id: string
+          track_name?: string | null
+        }
+        Update: {
+          album_name?: string | null
+          artist_name?: string | null
+          created_at?: string
+          id?: number
+          ms_played?: number | null
+          played_at?: string
+          source?: string
+          sources?: string[]
+          track_id?: string
+          track_name?: string | null
+        }
+        Relationships: []
+      }
+      poll_state: {
+        Row: {
+          id: boolean
+          last_after_cursor: number | null
+          last_error: string | null
+          last_run_at: string | null
+          last_status: string | null
+          last_success_at: string | null
+          plays_added: number
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          last_after_cursor?: number | null
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          last_success_at?: string | null
+          plays_added?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          last_after_cursor?: number | null
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          last_success_at?: string | null
+          plays_added?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      spotify_auth: {
+        Row: {
+          access_token_enc: string
+          created_at: string
+          display_name: string | null
+          email: string | null
+          expires_at: string
+          id: boolean
+          product: string | null
+          refresh_token_enc: string
+          scope: string | null
+          spotify_user_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token_enc: string
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          expires_at: string
+          id?: boolean
+          product?: string | null
+          refresh_token_enc: string
+          scope?: string | null
+          spotify_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token_enc?: string
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          expires_at?: string
+          id?: boolean
+          product?: string | null
+          refresh_token_enc?: string
+          scope?: string | null
+          spotify_user_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      track_enrichment: {
+        Row: {
+          apple_genre_names: string[]
+          apple_song_id: string | null
+          apple_status: string
+          attempts: number
+          created_at: string
+          isrc: string
+          last_error: string | null
+          song_key: string | null
+          tempo: number | null
+          tempo_source: string | null
+          tempo_status: string
+          time_signature: string | null
+          updated_at: string
+        }
+        Insert: {
+          apple_genre_names?: string[]
+          apple_song_id?: string | null
+          apple_status?: string
+          attempts?: number
+          created_at?: string
+          isrc: string
+          last_error?: string | null
+          song_key?: string | null
+          tempo?: number | null
+          tempo_source?: string | null
+          tempo_status?: string
+          time_signature?: string | null
+          updated_at?: string
+        }
+        Update: {
+          apple_genre_names?: string[]
+          apple_song_id?: string | null
+          apple_status?: string
+          attempts?: number
+          created_at?: string
+          isrc?: string
+          last_error?: string | null
+          song_key?: string | null
+          tempo?: number | null
+          tempo_source?: string | null
+          tempo_status?: string
+          time_signature?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tracks: {
+        Row: {
+          album_image_url: string | null
+          album_name: string | null
+          artist_id: string | null
+          artist_name: string | null
+          created_at: string
+          duration_ms: number | null
+          isrc: string | null
+          metadata_attempts: number
+          metadata_status: string
+          name: string
+          spotify_uri: string | null
+          track_id: string
+          updated_at: string
+        }
+        Insert: {
+          album_image_url?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          isrc?: string | null
+          metadata_attempts?: number
+          metadata_status?: string
+          name: string
+          spotify_uri?: string | null
+          track_id: string
+          updated_at?: string
+        }
+        Update: {
+          album_image_url?: string | null
+          album_name?: string | null
+          artist_id?: string | null
+          artist_name?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          isrc?: string | null
+          metadata_attempts?: number
+          metadata_status?: string
+          name?: string
+          spotify_uri?: string | null
+          track_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
