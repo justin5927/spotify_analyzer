@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicHooksPollSpotifyRouteImport } from './routes/api/public/hooks/poll-spotify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksPollSpotifyRoute =
+  ApiPublicHooksPollSpotifyRouteImport.update({
+    id: '/api/public/hooks/poll-spotify',
+    path: '/api/public/hooks/poll-spotify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/hooks/poll-spotify'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/hooks/poll-spotify'
+  id: '__root__' | '/' | '/api/public/hooks/poll-spotify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicHooksPollSpotifyRoute: typeof ApiPublicHooksPollSpotifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/poll-spotify': {
+      id: '/api/public/hooks/poll-spotify'
+      path: '/api/public/hooks/poll-spotify'
+      fullPath: '/api/public/hooks/poll-spotify'
+      preLoaderRoute: typeof ApiPublicHooksPollSpotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicHooksPollSpotifyRoute: ApiPublicHooksPollSpotifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
