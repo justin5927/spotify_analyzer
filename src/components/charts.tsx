@@ -144,7 +144,7 @@ export function Heatmap({ data }: { data: { dow: number; hour: number; plays: nu
       <div className="min-w-[560px]">
         <div className="flex">
           <div className="w-9 shrink-0" />
-          <div className="grid flex-1 grid-cols-24 gap-[3px]">
+          <div className="grid flex-1 grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px]">
             {Array.from({ length: 24 }, (_, hour) => (
               <span
                 key={hour}
@@ -158,7 +158,7 @@ export function Heatmap({ data }: { data: { dow: number; hour: number; plays: nu
         {DAY_LABELS.map((label, dow) => (
           <div key={label} className="mt-[3px] flex items-center">
             <span className="w-9 shrink-0 text-[10px] text-muted-foreground">{label}</span>
-            <div className="grid flex-1 grid-cols-24 gap-[3px]">
+            <div className="grid flex-1 grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px]">
               {Array.from({ length: 24 }, (_, hour) => {
                 const plays = lookup.get(`${dow}-${hour}`) ?? 0;
                 return (
