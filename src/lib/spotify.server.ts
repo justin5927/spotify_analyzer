@@ -1,0 +1,146 @@
+import { decryptSecret, encryptSecret } from "./crypto.server";
+
+export const SPOTIFY_SCOPES = [
+  "user-read-recently-played",
+  "user-top-read",
+  "user-read-private",
+  "user-read-email",
+].join(" ");
+
+const TOKEN_URL = "https://accounts.spotify.com/api/token";
+const API_BASE = "https://api.spotify.com/v1";
+
+export function getClientId(): string {
+  const id = process.env["SPOTIFY_CLIENT_ID"];
+  if (!id) throw new Error("SPOTIFY_CLIENT_ID is not configured");
+  return id;
+}
+
+export function buildAuthorizeUrl(input: {
+  redirectUri: string;
+  codeChallenge: string;
+  state: string;
+}): string {
+  const params = new URLSearchParams({
+    client_id: getClientId(),
+    response_type: "code",
+    redirect_uri: input.redirectUri,
+    code_challenge_method: "S256",
+    code_challenge: input.codeChallenge,
+    state: input.state,
+    scope: SPOTIFY_SCOPES,
+    show_dialog: "true",
+  });
+  return `https://accounts.spotify.com/authorize?${params.toString()}`;
+}
+
+type TokenResponse = {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+  scope?: string;
+};
+
+async function postToken(body: URLSearchParams): Promise<TokenResponse> {
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`Spotify token request failed (${response.status}): ${text.slice(0, 300)}`);
+  }
+  return JSON.parse(text) as TokenResponse;
+}
+
+/** PKCE authorization-code exchange. No client secret is used or required. */
+export async function exchangeAuthorizationCode(input: {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}) {
+  const tokens = await postToken(
+    new URLSearchParams({
+      grant_type: "authorization_code",
+      code: input.code,
+      redirect_uri: input.redirectUri,
+      client_id: getClientId(),
+      code_verifier: input.codeVerifier,
+    }),
+  );
+  if (!tokens.refresh_token) throw new Error("Spotify did not return a refresh token");
+
+  const profile = (await spotifyRequest("/me", tokens.access_token)) as {
+    id?: string;
+    display_name?: string;
+    email?: string;
+    product?: string;
+  };
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("spotify_auth").upsert({
+    id: true,
+    spotify_user_id: profile.id ?? null,
+    display_name: profile.display_name ?? null,
+    email: profile.email ?? null,
+    product: profile.product ?? null,
+    access_token_enc: await encryptSecret(tokens.access_token),
+    refresh_token_enc: await encryptSecret(tokens.refresh_token),
+    expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+    scope: tokens.scope ?? SPOTIFY_SCOPES,
+  });
+  if (error) throw new Error(error.message);
+
+  return { displayName: profile.display_name ?? profile.id ?? "Spotify user" };
+}
+
+/**
+ * Returns a usable access token, refreshing it transparently when it is
+ * within 60s of expiry. Returns null when no account is connected.
+ */
+export async function getValidAccessToken(): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("spotify_auth").select("*").eq("id", true).maybeSingle();
+  if (!data) return null;
+
+  if (new Date(data.expires_at).getTime() - Date.now() > 60_000) {
+    return decryptSecret(data.access_token_enc);
+  }
+
+  const refreshToken = await decryptSecret(data.refresh_token_enc);
+  const tokens = await postToken(
+    new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+      client_id: getClientId(),
+    }),
+  );
+
+  await supabaseAdmin
+    .from("spotify_auth")
+    .update({
+      access_token_enc: await encryptSecret(tokens.access_token),
+      // Spotify rotates refresh tokens on some responses; keep the newest one.
+      refresh_token_enc: tokens.refresh_token
+        ? await encryptSecret(tokens.refresh_token)
+        : data.refresh_token_enc,
+      expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+    })
+    .eq("id", true);
+
+  return tokens.access_token;
+}
+
+export async function spotifyRequest(path: string, accessToken: string): Promise<unknown> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (response.status === 429) {
+    throw new Error(`Spotify rate limited; retry after ${response.headers.get("retry-after")}s`);
+  }
+  if (!response.ok) {
+    throw new Error(`Spotify ${path} failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  }
+  return response.json();
+}
