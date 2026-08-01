@@ -45,8 +45,10 @@ export const getDashboard = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
       .object({
-        from: z.string().datetime().nullable(),
-        to: z.string().datetime().nullable(),
+        // "Lifetime" sends the epoch rather than null so every range is a real
+        // date-range filter over played_at.
+        from: z.string().datetime(),
+        to: z.string().datetime(),
         bucket: z.enum(["hour", "day", "week", "month"]),
         timezone: z.string().min(1).max(64),
       })
