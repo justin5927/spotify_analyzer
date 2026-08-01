@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicHooksPollSpotifyRouteImport } from './routes/api/public/hooks/poll-spotify'
+import { Route as ApiPublicHooksProcessImportsRouteImport } from './routes/api/public/hooks/process-imports'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,31 +24,47 @@ const ApiPublicHooksPollSpotifyRoute =
     path: '/api/public/hooks/poll-spotify',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksProcessImportsRoute =
+  ApiPublicHooksProcessImportsRouteImport.update({
+    id: '/api/public/hooks/process-imports',
+    path: '/api/public/hooks/process-imports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
+  '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
+  '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
+  '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/hooks/poll-spotify'
+  fullPaths:
+    '/' | '/api/public/hooks/poll-spotify' | '/api/public/hooks/process-imports'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/hooks/poll-spotify'
-  id: '__root__' | '/' | '/api/public/hooks/poll-spotify'
+  to:
+    '/' | '/api/public/hooks/poll-spotify' | '/api/public/hooks/process-imports'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/hooks/poll-spotify'
+    | '/api/public/hooks/process-imports'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicHooksPollSpotifyRoute: typeof ApiPublicHooksPollSpotifyRoute
+  ApiPublicHooksProcessImportsRoute: typeof ApiPublicHooksProcessImportsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,12 +83,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPollSpotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/process-imports': {
+      id: '/api/public/hooks/process-imports'
+      path: '/api/public/hooks/process-imports'
+      fullPath: '/api/public/hooks/process-imports'
+      preLoaderRoute: typeof ApiPublicHooksProcessImportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicHooksPollSpotifyRoute: ApiPublicHooksPollSpotifyRoute,
+  ApiPublicHooksProcessImportsRoute: ApiPublicHooksProcessImportsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
