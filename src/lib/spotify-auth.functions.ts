@@ -65,7 +65,7 @@ export const getSpotifyConnection = createServerFn({ method: "GET" }).handler(as
     appleConfigured: Boolean(
       process.env["APPLE_TEAM_ID"] && process.env["APPLE_KEY_ID"] && process.env["APPLE_PRIVATE_KEY"],
     ),
-    tempoConfigured: Boolean(process.env["GETSONGBPM_API_KEY"]),
+    
     poll: {
       lastRunAt: poll?.last_run_at ?? null,
       lastSuccessAt: poll?.last_success_at ?? null,

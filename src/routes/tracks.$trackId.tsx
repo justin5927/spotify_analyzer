@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Gauge, Music2 } from "lucide-react";
+import { ArrowLeft, Music2 } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel, StatCard } from "@/components/panel";
@@ -87,7 +87,7 @@ function TrackDetail() {
             </div>
           </header>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <StatCard
               accent
               label="Plays"
@@ -99,24 +99,6 @@ function TrackDetail() {
               label="Listening time"
               value={formatListeningTime(track.data.totalMs)}
               icon={Music2}
-            />
-            <StatCard
-              label="Tempo"
-              value={track.data.tempo ? `${track.data.tempo.toFixed(0)} BPM` : "—"}
-              icon={Gauge}
-              sub={
-                track.data.tempo
-                  ? `via ${track.data.tempoSource ?? "unknown source"}`
-                  : `${track.data.tempoStatus ?? "pending"} lookup`
-              }
-            />
-            <StatCard
-              label="Key"
-              value={track.data.songKey ?? "—"}
-              icon={Music2}
-              sub={
-                track.data.timeSignature ? `${track.data.timeSignature}/4 time` : "no key data yet"
-              }
             />
           </div>
 
