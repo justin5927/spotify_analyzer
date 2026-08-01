@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
-import { GenreTempoChart, Heatmap, HourHistogram } from "@/components/charts";
+import { Heatmap, HourHistogram } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
@@ -18,12 +18,12 @@ export const Route = createFileRoute("/patterns")({
       {
         name: "description",
         content:
-          "When you listen and how fast: weekly heatmaps, hourly clocks, and average tempo per genre from enriched catalog data.",
+          "When you listen: weekly heatmaps, hourly clocks, and genre breakdowns from your Spotify listening record.",
       },
       { property: "og:title", content: "Patterns — SoundMetrics" },
       {
         property: "og:description",
-        content: "Weekly heatmaps, hourly clocks, and average tempo per genre.",
+        content: "Weekly heatmaps, hourly clocks, and genre breakdowns.",
       },
     ],
   }),
@@ -52,7 +52,7 @@ function Patterns() {
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Patterns</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            When you listen, and how fast the music moves. Times shown in {timezone}.
+            When you listen, hour by hour. Times shown in {timezone}.
           </p>
         </div>
         <RangePicker value={range} onChange={setRange} />
@@ -73,17 +73,9 @@ function Patterns() {
             <Heatmap data={data.heatmap} />
           </Panel>
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            <Panel title="Daily clock" description="Total plays by hour of day">
-              <HourHistogram data={data.hours} />
-            </Panel>
-            <Panel
-              title="Tempo by genre"
-              description="Average BPM of the tracks you played, grouped by enriched genre"
-            >
-              <GenreTempoChart data={data.genreTempo} />
-            </Panel>
-          </div>
+          <Panel title="Daily clock" description="Total plays by hour of day">
+            <HourHistogram data={data.hours} />
+          </Panel>
 
           <Panel title="Genre breakdown" description="Play count and listening time per genre">
             {data.topGenres.length ? (
@@ -94,25 +86,18 @@ function Patterns() {
                       <th className="pb-2 font-medium">Genre</th>
                       <th className="pb-2 text-right font-medium">Plays</th>
                       <th className="pb-2 text-right font-medium">Time</th>
-                      <th className="pb-2 text-right font-medium">Avg BPM</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {data.topGenres.map((genre) => {
-                      const tempo = data.genreTempo.find((row) => row.genre === genre.genre);
-                      return (
-                        <tr key={genre.genre}>
-                          <td className="py-2 pr-3">{genre.genre}</td>
-                          <td className="numeral py-2 text-right">{formatNumber(genre.plays)}</td>
-                          <td className="py-2 text-right text-muted-foreground">
-                            {formatListeningTime(genre.msPlayed)}
-                          </td>
-                          <td className="numeral py-2 text-right">
-                            {tempo ? tempo.avgTempo.toFixed(0) : "—"}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {data.topGenres.map((genre) => (
+                      <tr key={genre.genre}>
+                        <td className="py-2 pr-3">{genre.genre}</td>
+                        <td className="numeral py-2 text-right">{formatNumber(genre.plays)}</td>
+                        <td className="py-2 text-right text-muted-foreground">
+                          {formatListeningTime(genre.msPlayed)}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

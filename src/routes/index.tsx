@@ -20,13 +20,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "A personal listening dashboard: live Spotify history, full export backfill, and tempo and genre enrichment across every timeline.",
+          "A personal listening dashboard: live Spotify history, full export backfill, and genre enrichment across every timeline.",
       },
       { property: "og:title", content: "SoundMetrics — Your Spotify Listening Analytics" },
       {
         property: "og:description",
         content:
-          "Live Spotify history, full export backfill, and tempo and genre enrichment across every timeline.",
+          "Live Spotify history, full export backfill, and genre enrichment across every timeline.",
       },
     ],
   }),

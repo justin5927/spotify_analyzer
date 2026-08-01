@@ -25,9 +25,6 @@ export const getPipelineStatus = createServerFn({ method: "GET" }).handler(async
     enrichmentTotal: Number(row?.enrichment_total ?? 0),
     enrichmentResolved: Number(row?.enrichment_resolved ?? 0),
     enrichmentPending: Number(row?.enrichment_pending ?? 0),
-    tempoResolved: Number(row?.tempo_resolved ?? 0),
-    tempoUnavailable: Number(row?.tempo_unavailable ?? 0),
-    tempoPending: Number(row?.tempo_pending ?? 0),
   };
 });
 
@@ -58,7 +55,7 @@ export const getDashboard = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const range = { p_from: data.from, p_to: data.to };
 
-    const [overview, topTracks, topArtists, topGenres, hours, heatmap, genreTempo, timeline] =
+    const [overview, topTracks, topArtists, topGenres, hours, heatmap, timeline] =
       await Promise.all([
         supabaseAdmin.rpc("stats_overview", range),
         supabaseAdmin.rpc("stats_top_tracks", { ...range, p_limit: 20 }),
@@ -66,7 +63,6 @@ export const getDashboard = createServerFn({ method: "POST" })
         supabaseAdmin.rpc("stats_top_genres", { ...range, p_limit: 14 }),
         supabaseAdmin.rpc("stats_hour_histogram", { ...range, p_tz: data.timezone }),
         supabaseAdmin.rpc("stats_day_hour_heatmap", { ...range, p_tz: data.timezone }),
-        supabaseAdmin.rpc("stats_genre_tempo", { ...range, p_limit: 12 }),
         supabaseAdmin.rpc("stats_timeline", { ...range, p_bucket: data.bucket }),
       ]);
 
@@ -112,14 +108,6 @@ export const getDashboard = createServerFn({ method: "POST" })
         hour: row.hour,
         plays: Number(row.plays),
       })),
-      genreTempo: (genreTempo.data ?? []).map((row) => ({
-        genre: row.genre,
-        avgTempo: Number(row.avg_tempo),
-        minTempo: Number(row.min_tempo),
-        maxTempo: Number(row.max_tempo),
-        plays: Number(row.plays),
-        tracks: Number(row.tracks),
-      })),
       timeline: (timeline.data ?? []).map((row) => ({
         bucket: row.bucket,
         plays: Number(row.plays),
@@ -156,11 +144,6 @@ export const getTrackDetail = createServerFn({ method: "POST" })
       isrc: row.isrc,
       genres: row.genres ?? [],
       appleGenres: row.apple_genres ?? [],
-      tempo: row.tempo === null ? null : Number(row.tempo),
-      songKey: row.song_key,
-      timeSignature: row.time_signature,
-      tempoStatus: row.tempo_status,
-      tempoSource: row.tempo_source,
       appleStatus: row.apple_status,
       totalPlays: Number(row.total_plays),
       totalMs: Number(row.total_ms),

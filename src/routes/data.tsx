@@ -34,7 +34,7 @@ export const Route = createFileRoute("/data")({
       {
         name: "description",
         content:
-          "Connect Spotify, upload your extended streaming history export, and watch the enrichment pipeline resolve genres and tempo.",
+          "Connect Spotify, upload your extended streaming history export, and watch the enrichment pipeline resolve catalog genres.",
       },
       { property: "og:title", content: "Data & Pipeline — SoundMetrics" },
       {
@@ -263,7 +263,7 @@ function DataPage() {
 
         <Panel
           title="Enrichment pipeline"
-          description="Apple Music supplies genres by ISRC; tempo comes from GetSongBPM and AcousticBrainz."
+          description="Apple Music supplies catalog genres by ISRC."
         >
           {stats ? (
             <div className="space-y-4">
@@ -278,9 +278,8 @@ function DataPage() {
                 <Metric label="Tracks" value={formatNumber(stats.totalTracks)} />
                 <Metric label="With ISRC" value={formatNumber(stats.tracksWithIsrc)} />
                 <Metric label="Metadata queue" value={formatNumber(stats.metadataPending)} />
-                <Metric label="Tempo resolved" value={formatNumber(stats.tempoResolved)} />
-                <Metric label="Tempo pending" value={formatNumber(stats.tempoPending)} />
-                <Metric label="Tempo missing" value={formatNumber(stats.tempoUnavailable)} />
+                <Metric label="Genres resolved" value={formatNumber(stats.enrichmentResolved)} />
+                <Metric label="Genre queue" value={formatNumber(stats.enrichmentPending)} />
               </dl>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -300,12 +299,8 @@ function DataPage() {
                   <RefreshCw className="h-4 w-4" /> Process import chunk
                 </Button>
               </div>
-              {status && (!status.appleConfigured || !status.tempoConfigured) && (
-                <p className="text-xs text-muted-foreground">
-                  {!status.appleConfigured && "Apple Music credentials missing. "}
-                  {!status.tempoConfigured &&
-                    "GetSongBPM key missing — tempo falls back to AcousticBrainz only."}
-                </p>
+              {status && !status.appleConfigured && (
+                <p className="text-xs text-muted-foreground">Apple Music credentials missing.</p>
               )}
             </div>
           ) : (
