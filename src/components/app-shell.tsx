@@ -41,8 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">{children}</main>
 
       <footer className="border-t border-border/70 py-8 text-center text-xs text-muted-foreground">
-        Listening data from Spotify · catalog and tempo from Apple Music, GetSongBPM and
-        AcousticBrainz
+        Listening data from Spotify · catalog and genres from Apple Music
       </footer>
     </div>
   );
