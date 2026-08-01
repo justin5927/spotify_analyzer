@@ -301,6 +301,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ingest_plays: {
+        Args: { p_rows: Json }
+        Returns: {
+          inserted: number
+          merged: number
+        }[]
+      }
       stats_coverage: {
         Args: never
         Returns: {
