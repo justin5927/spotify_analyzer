@@ -17,12 +17,12 @@ export const Route = createFileRoute("/tracks/$trackId")({
       {
         name: "description",
         content:
-          "Play history, tempo, key and genre enrichment for a single track in your Spotify listening record.",
+          "Play history and genre enrichment for a single track in your Spotify listening record.",
       },
       { property: "og:title", content: "Track detail — SoundMetrics" },
       {
         property: "og:description",
-        content: "Play history, tempo, key and genre enrichment for a single track.",
+        content: "Play history and genre enrichment for a single track.",
       },
     ],
   }),
