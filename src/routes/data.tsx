@@ -249,12 +249,14 @@ function DataPage() {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Authorise SoundMetrics to read your recently played tracks. Add{" "}
-                <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px]">
-                  {typeof window === "undefined" ? "/data" : redirectUri()}
-                </code>{" "}
-                as a redirect URI in your Spotify app settings first.
+                Authorise SoundMetrics to read your recently played tracks. Every URI below must be
+                registered in your Spotify app (Dashboard → your app → Settings → Redirect URIs →
+                Save) — exactly, with no trailing slash. The highlighted one is what this tab sends.
               </p>
+              <RedirectUriList />
+            </div>
+            <div className="space-y-3">
+
               <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
                 {connect.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
