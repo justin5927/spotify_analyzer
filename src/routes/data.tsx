@@ -249,12 +249,13 @@ function DataPage() {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Authorise SoundMetrics to read your recently played tracks. Add{" "}
-                <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px]">
-                  {typeof window === "undefined" ? "/data" : redirectUri()}
-                </code>{" "}
-                as a redirect URI in your Spotify app settings first.
+                Authorise SoundMetrics to read your recently played tracks. Every URI below must be
+                registered in your Spotify app (Dashboard → your app → Settings → Redirect URIs →
+                Save) — exactly, with no trailing slash. The highlighted one is what this tab sends.
               </p>
+              <RedirectUriList />
+
+
               <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
                 {connect.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -418,3 +419,47 @@ function Metric({ label, value }: { label: string; value: string }) {
 function redirectUri(): string {
   return `${window.location.origin}/data`;
 }
+
+const PROJECT_ID = "bfc8631d-0190-4537-8bc6-afb57a298576";
+
+function RedirectUriList() {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => setCurrent(redirectUri()), []);
+
+  const uris = [
+    `https://${PROJECT_ID}.lovableproject.com/data`,
+    `https://id-preview--${PROJECT_ID}.lovable.app/data`,
+    `https://project--${PROJECT_ID}-dev.lovable.app/data`,
+  ];
+  const all = current && !uris.includes(current) ? [current, ...uris] : uris;
+
+  return (
+    <ul className="space-y-1">
+      {all.map((uri) => {
+        const active = uri === current;
+        return (
+          <li
+            key={uri}
+            className={`flex items-center gap-2 rounded border px-2 py-1 ${
+              active ? "border-primary/60 bg-elevated" : "border-border/60"
+            }`}
+          >
+            <code className="flex-1 break-all font-mono text-[11px]">{uri}</code>
+            {active && <span className="text-[10px] uppercase text-primary">this tab</span>}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void navigator.clipboard.writeText(uri);
+                toast.success("Copied");
+              }}
+            >
+              Copy
+            </Button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
