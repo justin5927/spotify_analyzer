@@ -254,8 +254,7 @@ function DataPage() {
                 Save) — exactly, with no trailing slash. The highlighted one is what this tab sends.
               </p>
               <RedirectUriList />
-            </div>
-            <div className="space-y-3">
+
 
               <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
                 {connect.isPending ? (
