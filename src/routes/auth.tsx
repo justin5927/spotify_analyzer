@@ -144,54 +144,9 @@ function AuthPage() {
 
         <Button className="mt-6 w-full" onClick={() => void signIn()} disabled={busy || finishing}>
           {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {finishing ? "Signing you in…" : "Continue with Spotify"}
+          Continue with your Spotify
         </Button>
-
-        <p className="mt-6 text-xs text-muted-foreground">
-          Add <code className="font-mono">{"{origin}"}/auth</code> as a redirect URI in your Spotify
-          app settings.
-        </p>
-        <RedirectUriList />
       </div>
     </main>
-  );
-}
-
-const PROJECT_ID = "bfc8631d-0190-4537-8bc6-afb57a298576";
-
-function RedirectUriList() {
-  const [current, setCurrent] = useState<string | null>(null);
-  useEffect(() => setCurrent(`${window.location.origin}/auth`), []);
-
-  const uris = [
-    `https://${PROJECT_ID}.lovableproject.com/auth`,
-    `https://id-preview--${PROJECT_ID}.lovable.app/auth`,
-    `https://project--${PROJECT_ID}-dev.lovable.app/auth`,
-  ];
-  const all = current && !uris.includes(current) ? [current, ...uris] : uris;
-
-  return (
-    <ul className="mt-3 space-y-1 text-left">
-      {all.map((uri) => (
-        <li
-          key={uri}
-          className={`flex items-center gap-2 rounded border px-2 py-1 ${
-            uri === current ? "border-primary/60 bg-elevated" : "border-border/60"
-          }`}
-        >
-          <code className="flex-1 break-all font-mono text-[11px]">{uri}</code>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              void navigator.clipboard.writeText(uri);
-              toast.success("Copied");
-            }}
-          >
-            Copy
-          </Button>
-        </li>
-      ))}
-    </ul>
   );
 }
