@@ -37,9 +37,6 @@ function AuthPage() {
   const handled = useRef(false);
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  const [uri, setUri] = useState("");
-
-  useEffect(() => setUri(`${window.location.origin}/auth`), []);
 
   // Popup handoff: the preview runs in an iframe whose storage is partitioned
   // away from top-level windows, so the popup receives the PKCE values in the
