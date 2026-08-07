@@ -177,20 +177,13 @@ function DataPage() {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Authorise SoundMetrics to read your recently played tracks. Every URI below must be
-                registered in your Spotify app (Dashboard → your app → Settings → Redirect URIs →
-                Save) — exactly, with no trailing slash. The highlighted one is what this tab sends.
+                Your Spotify link was removed. Sign in with Spotify again to resume live polling —
+                your history stays exactly where it is.
               </p>
-              <RedirectUriList />
-
-
-              <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
-                {connect.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Zap className="h-4 w-4" />
-                )}
-                Connect Spotify
+              <Button asChild>
+                <Link to="/auth">
+                  <Zap className="h-4 w-4" /> Reconnect Spotify
+                </Link>
               </Button>
               {status && !status.configured && (
                 <p className="text-xs text-destructive">
@@ -198,6 +191,7 @@ function DataPage() {
                 </p>
               )}
             </div>
+
           )}
         </Panel>
 
