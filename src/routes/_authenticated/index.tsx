@@ -13,7 +13,7 @@ import { getCoverage } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatClock, formatListeningTime, formatNumber } from "@/lib/format";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "SoundMetrics — Your Spotify Listening Analytics" },

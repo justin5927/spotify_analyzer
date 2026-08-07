@@ -11,7 +11,7 @@ import { getDashboard } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatListeningTime, formatNumber } from "@/lib/format";
 
-export const Route = createFileRoute("/patterns")({
+export const Route = createFileRoute("/_authenticated/patterns")({
   head: () => ({
     meta: [
       { title: "Patterns — SoundMetrics" },

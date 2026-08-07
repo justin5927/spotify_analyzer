@@ -27,7 +27,7 @@ import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 
-export const Route = createFileRoute("/data")({
+export const Route = createFileRoute("/_authenticated/data")({
   head: () => ({
     meta: [
       { title: "Data & Pipeline — SoundMetrics" },
