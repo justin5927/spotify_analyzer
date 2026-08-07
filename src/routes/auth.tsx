@@ -126,9 +126,24 @@ function AuthPage() {
       // Spotify refuses to render inside an iframe (the Lovable preview), so
       // open the authorization page in a top-level context instead.
       if (window.self !== window.top) {
-        const opened = window.open(result.url, "_blank", "noopener,noreferrer");
-        if (!opened) throw new Error("Allow pop-ups for this preview, then try again.");
-        toast.info("Finish signing in to Spotify in the new tab.");
+        const popup = window.open(result.url, "spotify-auth", "width=520,height=720");
+        if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
+        toast.info("Finish signing in to Spotify in the new window.");
+        setFinishing(true);
+        // The popup shares this origin's storage, so poll for the session it creates.
+        const started = Date.now();
+        const timer = window.setInterval(() => {
+          void supabase.auth.getSession().then(({ data }) => {
+            if (data.session) {
+              window.clearInterval(timer);
+              handled.current = true;
+              void navigate({ to: "/", replace: true });
+            } else if (Date.now() - started > 5 * 60_000 || (popup.closed && Date.now() - started > 3000)) {
+              window.clearInterval(timer);
+              setFinishing(false);
+            }
+          });
+        }, 1500);
       } else {
         window.location.href = result.url;
       }
