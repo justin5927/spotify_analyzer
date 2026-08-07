@@ -97,3 +97,64 @@ export async function lookupByIsrc(isrcs: string[]): Promise<Map<string, AppleSo
   }
   return results;
 }
+
+export type AppleSearchResult = {
+  appleId: string;
+  isrc: string | null;
+  name: string;
+  artistName: string | null;
+  albumName: string | null;
+  artworkUrl: string | null;
+  durationMs: number | null;
+  genreNames: string[];
+};
+
+/** Finds one song in Apple's catalog by track + artist name. */
+export async function searchSong(
+  trackName: string,
+  artistName?: string | null,
+): Promise<AppleSearchResult | null> {
+  const token = await getDeveloperToken();
+  const term = [trackName, artistName].filter(Boolean).join(" ");
+  const params = new URLSearchParams({ term, types: "songs", limit: "1" });
+  const response = await fetch(`https://api.music.apple.com/v1/catalog/us/search?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Apple search failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  }
+  const body = (await response.json()) as {
+    results?: {
+      songs?: {
+        data?: Array<{
+          id: string;
+          attributes?: {
+            isrc?: string;
+            name?: string;
+            artistName?: string;
+            albumName?: string;
+            durationInMillis?: number;
+            genreNames?: string[];
+            artwork?: { url?: string; width?: number; height?: number };
+          };
+        }>;
+      };
+    };
+  };
+  const song = body.results?.songs?.data?.[0];
+  if (!song) return null;
+  const attributes = song.attributes ?? {};
+  const artwork = attributes.artwork?.url
+    ? attributes.artwork.url.replace("{w}", "600").replace("{h}", "600")
+    : null;
+  return {
+    appleId: song.id,
+    isrc: attributes.isrc ?? null,
+    name: attributes.name ?? trackName,
+    artistName: attributes.artistName ?? artistName ?? null,
+    albumName: attributes.albumName ?? null,
+    artworkUrl: artwork,
+    durationMs: attributes.durationInMillis ?? null,
+    genreNames: (attributes.genreNames ?? []).filter((g) => g.toLowerCase() !== "music"),
+  };
+}
