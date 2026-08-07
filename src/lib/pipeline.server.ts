@@ -449,7 +449,13 @@ async function fetchTrackMetadata(): Promise<number> {
     const missing = [...artistIds].filter((id) => !knownIds.has(id));
 
     if (missing.length > 0) {
-      const artistPayload = (await spotifyRequest(`/artists?ids=${missing.join(",")}`, token)) as {
+      const artistPayload = (await spotifyRequest(`/artists?ids=${missing.join(",")}`, token).catch(
+        (error: unknown) => {
+          console.warn("[enrich] spotify artists unavailable", error);
+          return {};
+        },
+      )) as {
+
         artists?: Array<{
           id?: string;
           name?: string;
