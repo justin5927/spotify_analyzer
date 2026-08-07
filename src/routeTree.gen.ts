@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedDataRouteImport } from './routes/_authenticated/data'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
@@ -18,31 +20,40 @@ import { Route as ApiPublicHooksEnrichTracksRouteImport } from './routes/api/pub
 import { Route as ApiPublicHooksPollSpotifyRouteImport } from './routes/api/public/hooks/poll-spotify'
 import { Route as ApiPublicHooksProcessImportsRouteImport } from './routes/api/public/hooks/process-imports'
 
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/_authenticated/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDataRoute = AuthenticatedDataRouteImport.update({
-  id: '/_authenticated/data',
+  id: '/data',
   path: '/data',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
-  id: '/_authenticated/library',
+  id: '/library',
   path: '/library',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPatternsRoute = AuthenticatedPatternsRouteImport.update({
-  id: '/_authenticated/patterns',
+  id: '/patterns',
   path: '/patterns',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTracksTrackIdRoute =
   AuthenticatedTracksTrackIdRouteImport.update({
-    id: '/_authenticated/tracks/$trackId',
+    id: '/tracks/$trackId',
     path: '/tracks/$trackId',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicHooksEnrichTracksRoute =
   ApiPublicHooksEnrichTracksRouteImport.update({
@@ -64,16 +75,18 @@ const ApiPublicHooksProcessImportsRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
   '/data': typeof AuthenticatedDataRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
-  '/': typeof AuthenticatedIndexRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
   '/api/public/hooks/process-imports': typeof ApiPublicHooksProcessImportsRoute
 }
 export interface FileRoutesByTo {
+  '/auth': typeof AuthRoute
   '/data': typeof AuthenticatedDataRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
@@ -85,6 +98,8 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/_authenticated/data': typeof AuthenticatedDataRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/patterns': typeof AuthenticatedPatternsRoute
@@ -97,16 +112,18 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
+    | '/auth'
     | '/data'
     | '/library'
     | '/patterns'
-    | '/'
     | '/tracks/$trackId'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
     | '/api/public/hooks/process-imports'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/data'
     | '/library'
     | '/patterns'
@@ -117,6 +134,8 @@ export interface FileRouteTypes {
     | '/api/public/hooks/process-imports'
   id:
     | '__root__'
+    | '/_authenticated'
+    | '/auth'
     | '/_authenticated/data'
     | '/_authenticated/library'
     | '/_authenticated/patterns'
@@ -128,11 +147,8 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthenticatedDataRoute: typeof AuthenticatedDataRoute
-  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
-  AuthenticatedPatternsRoute: typeof AuthenticatedPatternsRoute
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedTracksTrackIdRoute: typeof AuthenticatedTracksTrackIdRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   ApiPublicHooksEnrichTracksRoute: typeof ApiPublicHooksEnrichTracksRoute
   ApiPublicHooksPollSpotifyRoute: typeof ApiPublicHooksPollSpotifyRoute
   ApiPublicHooksProcessImportsRoute: typeof ApiPublicHooksProcessImportsRoute
@@ -140,40 +156,54 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/data': {
       id: '/_authenticated/data'
       path: '/data'
       fullPath: '/data'
       preLoaderRoute: typeof AuthenticatedDataRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/library': {
       id: '/_authenticated/library'
       path: '/library'
       fullPath: '/library'
       preLoaderRoute: typeof AuthenticatedLibraryRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/patterns': {
       id: '/_authenticated/patterns'
       path: '/patterns'
       fullPath: '/patterns'
       preLoaderRoute: typeof AuthenticatedPatternsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/tracks/$trackId': {
       id: '/_authenticated/tracks/$trackId'
       path: '/tracks/$trackId'
       fullPath: '/tracks/$trackId'
       preLoaderRoute: typeof AuthenticatedTracksTrackIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/hooks/enrich-tracks': {
       id: '/api/public/hooks/enrich-tracks'
@@ -199,12 +229,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDataRoute: typeof AuthenticatedDataRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
+  AuthenticatedPatternsRoute: typeof AuthenticatedPatternsRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedTracksTrackIdRoute: typeof AuthenticatedTracksTrackIdRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDataRoute: AuthenticatedDataRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedPatternsRoute: AuthenticatedPatternsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedTracksTrackIdRoute: AuthenticatedTracksTrackIdRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   ApiPublicHooksEnrichTracksRoute: ApiPublicHooksEnrichTracksRoute,
   ApiPublicHooksPollSpotifyRoute: ApiPublicHooksPollSpotifyRoute,
   ApiPublicHooksProcessImportsRoute: ApiPublicHooksProcessImportsRoute,

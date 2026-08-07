@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, CloudUpload, Loader2, RefreshCw, Unplug, Zap } from "lucide-react";
 
@@ -10,12 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  completeSpotifyAuth,
-  disconnectSpotify,
-  getSpotifyConnection,
-  startSpotifyAuth,
-} from "@/lib/spotify-auth.functions";
+import { disconnectSpotify, getSpotifyConnection } from "@/lib/spotify-auth.functions";
 import {
   createImportUpload,
   deleteImportJob,
@@ -24,8 +19,8 @@ import {
   runPipelineStep,
 } from "@/lib/imports.functions";
 import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
-import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
+
 
 export const Route = createFileRoute("/_authenticated/data")({
   head: () => ({
