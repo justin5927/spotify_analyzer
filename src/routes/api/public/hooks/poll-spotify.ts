@@ -8,8 +8,8 @@ export const Route = createFileRoute("/api/public/hooks/poll-spotify")({
         const denied = authorizeCronRequest(request);
         if (denied) return denied;
 
-        const { pollRecentlyPlayed } = await import("@/lib/pipeline.server");
-        const result = await pollRecentlyPlayed();
+        const { pollAllUsers } = await import("@/lib/pipeline.server");
+        const result = await pollAllUsers();
         return jsonResponse(result);
       },
     },

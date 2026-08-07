@@ -1,44 +1,50 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-export const getCoverage = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("stats_coverage");
-  const row = data?.[0];
-  return {
-    earliest: row?.earliest ?? null,
-    latest: row?.latest ?? null,
-    totalPlays: Number(row?.total_plays ?? 0),
-    livePlays: Number(row?.live_plays ?? 0),
-    importPlays: Number(row?.import_plays ?? 0),
-  };
-});
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export const getPipelineStatus = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.rpc("stats_pipeline");
-  const row = data?.[0];
-  return {
-    totalTracks: Number(row?.total_tracks ?? 0),
-    tracksWithIsrc: Number(row?.tracks_with_isrc ?? 0),
-    metadataPending: Number(row?.metadata_pending ?? 0),
-    enrichmentTotal: Number(row?.enrichment_total ?? 0),
-    enrichmentResolved: Number(row?.enrichment_resolved ?? 0),
-    enrichmentPending: Number(row?.enrichment_pending ?? 0),
-  };
-});
+export const getCoverage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase.rpc("stats_coverage");
+    const row = data?.[0];
+    return {
+      earliest: row?.earliest ?? null,
+      latest: row?.latest ?? null,
+      totalPlays: Number(row?.total_plays ?? 0),
+      livePlays: Number(row?.live_plays ?? 0),
+      importPlays: Number(row?.import_plays ?? 0),
+    };
+  });
 
-export const getRecentPlays = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("plays")
-    .select("id, track_id, played_at, ms_played, sources, track_name, artist_name, album_name")
-    .order("played_at", { ascending: false })
-    .limit(50);
-  return data ?? [];
-});
+export const getPipelineStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase.rpc("stats_pipeline");
+    const row = data?.[0];
+    return {
+      totalTracks: Number(row?.total_tracks ?? 0),
+      tracksWithIsrc: Number(row?.tracks_with_isrc ?? 0),
+      metadataPending: Number(row?.metadata_pending ?? 0),
+      enrichmentTotal: Number(row?.enrichment_total ?? 0),
+      enrichmentResolved: Number(row?.enrichment_resolved ?? 0),
+      enrichmentPending: Number(row?.enrichment_pending ?? 0),
+    };
+  });
+
+export const getRecentPlays = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("plays")
+      .select("id, track_id, played_at, ms_played, sources, track_name, artist_name, album_name")
+      .order("played_at", { ascending: false })
+      .limit(50);
+    return data ?? [];
+  });
 
 export const getDashboard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator(
     z.object({
       // "Lifetime" sends the epoch rather than null so every range is a real
@@ -49,19 +55,19 @@ export const getDashboard = createServerFn({ method: "POST" })
       timezone: z.string().min(1).max(64),
     }),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
     const range = { p_from: data.from, p_to: data.to };
 
     const [overview, topTracks, topArtists, topGenres, hours, heatmap, timeline] =
       await Promise.all([
-        supabaseAdmin.rpc("stats_overview", range),
-        supabaseAdmin.rpc("stats_top_tracks", { ...range, p_limit: 20 }),
-        supabaseAdmin.rpc("stats_top_artists", { ...range, p_limit: 20 }),
-        supabaseAdmin.rpc("stats_top_genres", { ...range, p_limit: 14 }),
-        supabaseAdmin.rpc("stats_hour_histogram", { ...range, p_tz: data.timezone }),
-        supabaseAdmin.rpc("stats_day_hour_heatmap", { ...range, p_tz: data.timezone }),
-        supabaseAdmin.rpc("stats_timeline", { ...range, p_bucket: data.bucket }),
+        db.rpc("stats_overview", range),
+        db.rpc("stats_top_tracks", { ...range, p_limit: 20 }),
+        db.rpc("stats_top_artists", { ...range, p_limit: 20 }),
+        db.rpc("stats_top_genres", { ...range, p_limit: 14 }),
+        db.rpc("stats_hour_histogram", { ...range, p_tz: data.timezone }),
+        db.rpc("stats_day_hour_heatmap", { ...range, p_tz: data.timezone }),
+        db.rpc("stats_timeline", { ...range, p_bucket: data.bucket }),
       ]);
 
     const summary = overview.data?.[0];
@@ -115,13 +121,14 @@ export const getDashboard = createServerFn({ method: "POST" })
   });
 
 export const getTrackDetail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator(z.object({ trackId: z.string().min(1).max(64) }))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
     const [detail, timeline, recent] = await Promise.all([
-      supabaseAdmin.rpc("stats_track_detail", { p_track_id: data.trackId }),
-      supabaseAdmin.rpc("stats_track_timeline", { p_track_id: data.trackId, p_bucket: "month" }),
-      supabaseAdmin
+      db.rpc("stats_track_detail", { p_track_id: data.trackId }),
+      db.rpc("stats_track_timeline", { p_track_id: data.trackId, p_bucket: "month" }),
+      db
         .from("plays")
         .select("played_at, ms_played, sources")
         .eq("track_id", data.trackId)
