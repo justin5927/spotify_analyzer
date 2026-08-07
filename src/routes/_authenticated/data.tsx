@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -338,50 +338,4 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function redirectUri(): string {
-  return `${window.location.origin}/data`;
-}
-
-const PROJECT_ID = "bfc8631d-0190-4537-8bc6-afb57a298576";
-
-function RedirectUriList() {
-  const [current, setCurrent] = useState<string | null>(null);
-  useEffect(() => setCurrent(redirectUri()), []);
-
-  const uris = [
-    `https://${PROJECT_ID}.lovableproject.com/data`,
-    `https://id-preview--${PROJECT_ID}.lovable.app/data`,
-    `https://project--${PROJECT_ID}-dev.lovable.app/data`,
-  ];
-  const all = current && !uris.includes(current) ? [current, ...uris] : uris;
-
-  return (
-    <ul className="space-y-1">
-      {all.map((uri) => {
-        const active = uri === current;
-        return (
-          <li
-            key={uri}
-            className={`flex items-center gap-2 rounded border px-2 py-1 ${
-              active ? "border-primary/60 bg-elevated" : "border-border/60"
-            }`}
-          >
-            <code className="flex-1 break-all font-mono text-[11px]">{uri}</code>
-            {active && <span className="text-[10px] uppercase text-primary">this tab</span>}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                void navigator.clipboard.writeText(uri);
-                toast.success("Copied");
-              }}
-            >
-              Copy
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
