@@ -53,7 +53,6 @@ function DataPage() {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const exchanged = useRef(false);
 
   const connection = useQuery({ queryKey: ["connection"], queryFn: () => getSpotifyConnection() });
   const jobs = useQuery({
@@ -68,72 +67,6 @@ function DataPage() {
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
 
-  // Handle the Spotify redirect back to this page.
-  useEffect(() => {
-    if (typeof window === "undefined" || exchanged.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    const state = params.get("state");
-    const error = params.get("error");
-    if (!code && !error) return;
-    exchanged.current = true;
-    window.history.replaceState({}, "", window.location.pathname);
-
-    if (error) {
-      toast.error(`Spotify denied the connection: ${error}`);
-      return;
-    }
-
-    const verifier = localStorage.getItem(PKCE_VERIFIER_KEY);
-    const expectedState = localStorage.getItem(PKCE_STATE_KEY);
-    localStorage.removeItem(PKCE_VERIFIER_KEY);
-    localStorage.removeItem(PKCE_STATE_KEY);
-
-    if (!verifier || !state || state !== expectedState) {
-      toast.error("Connection state mismatch — please try connecting again.");
-      return;
-    }
-
-    completeSpotifyAuth({
-      data: { code: code!, codeVerifier: verifier, redirectUri: redirectUri() },
-    })
-      .then((result) => {
-        if (!result.ok) {
-          toast.error(result.error ?? "Could not connect to Spotify");
-          return;
-        }
-        toast.success(`Connected as ${result.displayName ?? "your Spotify account"}`);
-        void queryClient.invalidateQueries();
-      })
-      .catch(() => toast.error("Could not complete the Spotify connection"));
-  }, [queryClient]);
-
-  const connect = useMutation({
-    mutationFn: async () => {
-      const verifier = randomToken(48);
-      const state = randomToken(16);
-      const challenge = await codeChallengeFrom(verifier);
-      localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-      localStorage.setItem(PKCE_STATE_KEY, state);
-      const result = await startSpotifyAuth({
-        data: { redirectUri: redirectUri(), codeChallenge: challenge, state },
-      });
-      if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
-      // Spotify refuses to render inside an iframe (the Lovable preview), so
-      // open the authorization page in a top-level context instead.
-      const inIframe = window.self !== window.top;
-      if (inIframe) {
-        const opened = window.open(result.url, "_blank", "noopener,noreferrer");
-        if (!opened) {
-          throw new Error("Allow pop-ups for this preview, then try connecting again.");
-        }
-        toast.info("Finish signing in to Spotify in the new tab.");
-      } else {
-        window.location.href = result.url;
-      }
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
 
   const disconnect = useMutation({
     mutationFn: () => disconnectSpotify(),
