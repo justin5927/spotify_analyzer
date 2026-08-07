@@ -1,6 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { Activity, Disc3, Radio, Settings2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Activity, Disc3, LogOut, Radio, Settings2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 const NAV = [
   { to: "/", label: "Overview", icon: Activity },
@@ -10,6 +14,24 @@ const NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => {
+      const meta = data.user?.user_metadata as { display_name?: string } | undefined;
+      setName(meta?.display_name ?? null);
+    });
+  }, []);
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    void navigate({ to: "/auth", replace: true });
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-xl">
@@ -35,6 +57,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {name && (
+              <span className="hidden text-sm text-muted-foreground sm:inline">{name}</span>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => void signOut()} title="Sign out">
+              <LogOut className="h-4 w-4" />
+              <span className="sr-only">Sign out</span>
+            </Button>
+          </div>
         </div>
       </header>
 
