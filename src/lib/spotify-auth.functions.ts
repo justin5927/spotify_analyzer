@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/** Public: builds the Spotify authorize URL that doubles as the app's login. */
 export const startSpotifyAuth = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -18,7 +21,11 @@ export const startSpotifyAuth = createServerFn({ method: "POST" })
     }
   });
 
-export const completeSpotifyAuth = createServerFn({ method: "POST" })
+/**
+ * Public: exchanges the PKCE code, finds or creates the matching app account,
+ * stores that user's Spotify tokens, and returns a session for the browser.
+ */
+export const signInWithSpotify = createServerFn({ method: "POST" })
   .validator(
     z.object({
       code: z.string().min(10),
@@ -27,57 +34,65 @@ export const completeSpotifyAuth = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { exchangeAuthorizationCode } = await import("@/lib/spotify.server");
+    const { signInWithSpotifyCode } = await import("@/lib/auth.server");
     try {
-      const result = await exchangeAuthorizationCode(data);
-      return { ok: true as const, displayName: result.displayName, error: null as string | null };
+      const result = await signInWithSpotifyCode(data);
+      return {
+        ok: true as const,
+        displayName: result.displayName,
+        session: result.session,
+        error: null as string | null,
+      };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not connect to Spotify";
-      console.error("[spotify] auth exchange failed", message);
-      return { ok: false as const, displayName: null, error: message };
+      const message = error instanceof Error ? error.message : "Could not sign in with Spotify";
+      console.error("[spotify] sign-in failed", message);
+      return { ok: false as const, displayName: null, session: null, error: message };
     }
   });
 
-export const getSpotifyConnection = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("spotify_auth")
-    .select("display_name, spotify_user_id, email, scope, expires_at, updated_at")
-    .eq("id", true)
-    .maybeSingle();
+export const getSpotifyConnection = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("spotify_auth")
+      .select("display_name, spotify_user_id, email, scope, expires_at, updated_at")
+      .eq("user_id", context.userId)
+      .maybeSingle();
 
-  const { data: poll } = await supabaseAdmin
-    .from("poll_state")
-    .select("last_run_at, last_success_at, last_status, last_error, plays_added")
-    .eq("id", true)
-    .maybeSingle();
+    const { data: poll } = await supabaseAdmin
+      .from("poll_state")
+      .select("last_run_at, last_success_at, last_status, last_error, plays_added")
+      .eq("user_id", context.userId)
+      .maybeSingle();
 
-  return {
-    connected: Boolean(data),
-    displayName: data?.display_name ?? data?.spotify_user_id ?? null,
-    email: data?.email ?? null,
-    connectedAt: data?.updated_at ?? null,
-    configured: Boolean(process.env["SPOTIFY_CLIENT_ID"]),
-    appleConfigured: Boolean(
-      process.env["APPLE_TEAM_ID"] && process.env["APPLE_KEY_ID"] && process.env["APPLE_PRIVATE_KEY"],
-    ),
-    
-    poll: {
-      lastRunAt: poll?.last_run_at ?? null,
-      lastSuccessAt: poll?.last_success_at ?? null,
-      status: poll?.last_status ?? null,
-      error: poll?.last_error ?? null,
-      lastAdded: poll?.plays_added ?? 0,
-    },
-  };
-});
+    return {
+      connected: Boolean(data),
+      displayName: data?.display_name ?? data?.spotify_user_id ?? null,
+      email: data?.email ?? null,
+      connectedAt: data?.updated_at ?? null,
+      configured: Boolean(process.env["SPOTIFY_CLIENT_ID"]),
+      appleConfigured: Boolean(
+        process.env["APPLE_TEAM_ID"] && process.env["APPLE_KEY_ID"] && process.env["APPLE_PRIVATE_KEY"],
+      ),
+      poll: {
+        lastRunAt: poll?.last_run_at ?? null,
+        lastSuccessAt: poll?.last_success_at ?? null,
+        status: poll?.last_status ?? null,
+        error: poll?.last_error ?? null,
+        lastAdded: poll?.plays_added ?? 0,
+      },
+    };
+  });
 
-export const disconnectSpotify = createServerFn({ method: "POST" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.from("spotify_auth").delete().eq("id", true);
-  await supabaseAdmin
-    .from("poll_state")
-    .update({ last_after_cursor: null, last_status: "not_connected", last_error: null })
-    .eq("id", true);
-  return { ok: true };
-});
+export const disconnectSpotify = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("spotify_auth").delete().eq("user_id", context.userId);
+    await supabaseAdmin
+      .from("poll_state")
+      .update({ last_after_cursor: null, last_status: "not_connected", last_error: null })
+      .eq("user_id", context.userId);
+    return { ok: true };
+  });
