@@ -250,7 +250,7 @@ export async function processImportBatch() {
 
 // ──────────────────────── 3. Enrichment pipeline ────────────────────────
 
-const METADATA_BATCH = 5;
+const METADATA_BATCH = 25;
 const APPLE_BATCH = 25;
 
 /**
@@ -267,6 +267,91 @@ async function anyAccessToken(): Promise<string | null> {
   return null;
 }
 
+/**
+ * Fallback catalog resolver. Spotify's catalog endpoints (/tracks, /artists)
+ * return 403 for apps without extended quota, so we resolve names, artwork,
+ * ISRC and genres straight from Apple Music's catalog search using the track
+ * and artist names captured with each play.
+ */
+async function resolveViaApple(trackIds: string[]): Promise<number> {
+  if (!appleConfigured() || trackIds.length === 0) return 0;
+  const db = await admin();
+  let resolved = 0;
+
+  for (const trackId of trackIds) {
+    const { data: play } = await db
+      .from("plays")
+      .select("track_name, artist_name, album_name")
+      .eq("track_id", trackId)
+      .not("track_name", "is", null)
+      .limit(1)
+      .maybeSingle();
+
+    const attemptFailure = async () => {
+      const { data: row } = await db
+        .from("tracks")
+        .select("metadata_attempts")
+        .eq("track_id", trackId)
+        .maybeSingle();
+      const attempts = (row?.metadata_attempts ?? 0) + 1;
+      await db
+        .from("tracks")
+        .update({
+          metadata_attempts: attempts,
+          metadata_status: attempts >= 3 ? "unavailable" : "pending",
+        })
+        .eq("track_id", trackId);
+    };
+
+    if (!play?.track_name) {
+      await attemptFailure();
+      continue;
+    }
+
+    let match: Awaited<ReturnType<typeof searchSong>> = null;
+    try {
+      match = await searchSong(play.track_name, play.artist_name);
+    } catch (error) {
+      console.warn("[enrich] apple search failed", error);
+      await attemptFailure();
+      continue;
+    }
+
+    if (!match) {
+      await attemptFailure();
+      continue;
+    }
+
+    await db
+      .from("tracks")
+      .update({
+        name: match.name,
+        artist_name: match.artistName ?? play.artist_name,
+        album_name: match.albumName ?? play.album_name,
+        album_image_url: match.artworkUrl,
+        duration_ms: match.durationMs,
+        isrc: match.isrc,
+        metadata_status: "resolved",
+      })
+      .eq("track_id", trackId);
+
+    if (match.isrc) {
+      await db.from("track_enrichment").upsert(
+        {
+          isrc: match.isrc,
+          apple_song_id: match.appleId,
+          apple_genre_names: match.genreNames,
+          apple_status: match.genreNames.length > 0 ? "resolved" : "unavailable",
+        },
+        { onConflict: "isrc" },
+      );
+    }
+    resolved += 1;
+  }
+
+  return resolved;
+}
+
 /** Step A: pull ISRC + artist + album art from Spotify for newly seen tracks. */
 async function fetchTrackMetadata(): Promise<number> {
   const db = await admin();
@@ -280,12 +365,11 @@ async function fetchTrackMetadata(): Promise<number> {
   if (pendingError) throw new Error(`pending tracks query failed: ${pendingError.message}`);
   if (!pending || pending.length === 0) return 0;
 
-  const token = await anyAccessToken();
-  if (!token) throw new Error("no usable Spotify access token for catalog enrichment");
-
-
   const ids = pending.map((row) => row.track_id);
-  const payload = (await spotifyRequest(`/tracks?ids=${ids.join(",")}`, token)) as {
+  const token = await anyAccessToken();
+  if (!token) return resolveViaApple(ids);
+
+  let payload: {
     tracks?: Array<{
       id?: string;
       name?: string;
@@ -296,6 +380,14 @@ async function fetchTrackMetadata(): Promise<number> {
       artists?: Array<{ id?: string; name?: string }>;
     } | null>;
   };
+  try {
+    payload = (await spotifyRequest(`/tracks?ids=${ids.join(",")}`, token)) as typeof payload;
+  } catch (error) {
+    // 403 = app lacks catalog quota. Apple Music covers the same fields.
+    console.warn("[enrich] spotify catalog unavailable, using Apple", error);
+    return resolveViaApple(ids);
+  }
+
 
   const artistIds = new Set<string>();
   const enrichmentSeeds = new Set<string>();
