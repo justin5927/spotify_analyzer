@@ -1,0 +1,17 @@
+GRANT SELECT ON public.tracks TO authenticated;
+GRANT ALL ON public.tracks TO service_role;
+GRANT SELECT ON public.artists TO authenticated;
+GRANT ALL ON public.artists TO service_role;
+GRANT SELECT ON public.track_enrichment TO authenticated;
+GRANT ALL ON public.track_enrichment TO service_role;
+GRANT SELECT ON public.plays TO authenticated;
+GRANT ALL ON public.plays TO service_role;
+GRANT SELECT ON public.poll_state TO authenticated;
+GRANT ALL ON public.poll_state TO service_role;
+GRANT SELECT ON public.import_jobs TO authenticated;
+GRANT ALL ON public.import_jobs TO service_role;
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+GRANT ALL ON public.spotify_auth TO service_role;
+GRANT ALL ON public.legacy_claim TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
