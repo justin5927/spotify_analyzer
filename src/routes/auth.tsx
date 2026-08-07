@@ -162,20 +162,53 @@ function AuthPage() {
       // Spotify refuses to render inside an iframe (the Lovable preview), so
       // open the authorization page in a top-level context instead.
       if (window.self !== window.top) {
-        const popup = window.open(result.url, "spotify-auth", "width=520,height=720");
+        // Browsers partition this iframe's storage away from the top-level
+        // popup, so hand the PKCE values over in the fragment instead.
+        const handoff = `${window.location.origin}/auth#pkce=${encodeURIComponent(
+          `${verifier}|${state}|${encodeURIComponent(result.url)}`,
+        )}`;
+        const popup = window.open(handoff, "spotify-auth", "width=520,height=720");
         if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
         toast.info("Finish signing in to Spotify in the new window.");
         setFinishing(true);
-        // The popup shares this origin's storage, so poll for the session it creates.
+
+        const finish = () => {
+          handled.current = true;
+          void navigate({ to: "/", replace: true });
+        };
+
+        const onMessage = (event: MessageEvent) => {
+          if (event.origin !== window.location.origin) return;
+          const payload = event.data as
+            | { type?: string; session?: { access_token: string; refresh_token: string } }
+            | null;
+          if (!payload || payload.type !== "soundmetrics:signed-in") return;
+          window.removeEventListener("message", onMessage);
+          window.clearInterval(timer);
+          if (payload.session) {
+            void supabase.auth
+              .setSession({
+                access_token: payload.session.access_token,
+                refresh_token: payload.session.refresh_token,
+              })
+              .then(finish);
+          } else {
+            finish();
+          }
+        };
+        window.addEventListener("message", onMessage);
+
+        // Fallback for browsers that do share storage with the popup.
         const started = Date.now();
         const timer = window.setInterval(() => {
           void supabase.auth.getSession().then(({ data }) => {
             if (data.session) {
               window.clearInterval(timer);
-              handled.current = true;
-              void navigate({ to: "/", replace: true });
+              window.removeEventListener("message", onMessage);
+              finish();
             } else if (Date.now() - started > 5 * 60_000 || (popup.closed && Date.now() - started > 3000)) {
               window.clearInterval(timer);
+              window.removeEventListener("message", onMessage);
               setFinishing(false);
             }
           });
@@ -188,6 +221,7 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+
   }
 
   return (
