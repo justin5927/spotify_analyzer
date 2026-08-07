@@ -41,13 +41,35 @@ function AuthPage() {
 
   useEffect(() => setUri(`${window.location.origin}/auth`), []);
 
+  // Popup handoff: the preview runs in an iframe whose storage is partitioned
+  // away from top-level windows, so the popup receives the PKCE values in the
+  // URL fragment (never sent to a server) and stores them itself.
+  useEffect(() => {
+    if (handled.current) return;
+    const hash = window.location.hash;
+    if (!hash.startsWith("#pkce=")) return;
+    handled.current = true;
+    try {
+      const [verifier, state, encodedUrl] = decodeURIComponent(hash.slice("#pkce=".length)).split("|");
+      if (!verifier || !state || !encodedUrl) throw new Error("bad handoff");
+      localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+      localStorage.setItem(PKCE_STATE_KEY, state);
+      window.history.replaceState({}, "", window.location.pathname);
+      window.location.replace(decodeURIComponent(encodedUrl));
+    } catch {
+      toast.error("Could not start the Spotify sign-in");
+      handled.current = false;
+    }
+  }, []);
 
   // Already signed in? Go straight to the dashboard.
   useEffect(() => {
+    if (handled.current) return;
     void supabase.auth.getUser().then(({ data }) => {
       if (data.user && !handled.current) void navigate({ to: "/", replace: true });
     });
   }, [navigate]);
+
 
   // Handle the Spotify redirect back to this page.
   useEffect(() => {
