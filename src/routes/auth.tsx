@@ -144,7 +144,7 @@ function AuthPage() {
 
         <Button className="mt-6 w-full" onClick={() => void signIn()} disabled={busy || finishing}>
           {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Continue with Spotify
+          Continue with your Spotify
         </Button>
       </div>
     </main>
