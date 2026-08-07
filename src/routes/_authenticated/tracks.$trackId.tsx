@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getTrackDetail } from "@/lib/stats.functions";
 import { formatClock, formatDateTime, formatListeningTime, formatNumber } from "@/lib/format";
 
-export const Route = createFileRoute("/tracks/$trackId")({
+export const Route = createFileRoute("/_authenticated/tracks/$trackId")({
   head: () => ({
     meta: [
       { title: "Track detail — SoundMetrics" },

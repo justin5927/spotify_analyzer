@@ -1,6 +1,6 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, CloudUpload, Loader2, RefreshCw, Unplug, Zap } from "lucide-react";
 
@@ -10,12 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  completeSpotifyAuth,
-  disconnectSpotify,
-  getSpotifyConnection,
-  startSpotifyAuth,
-} from "@/lib/spotify-auth.functions";
+import { disconnectSpotify, getSpotifyConnection } from "@/lib/spotify-auth.functions";
 import {
   createImportUpload,
   deleteImportJob,
@@ -24,10 +19,10 @@ import {
   runPipelineStep,
 } from "@/lib/imports.functions";
 import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
-import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 
-export const Route = createFileRoute("/data")({
+
+export const Route = createFileRoute("/_authenticated/data")({
   head: () => ({
     meta: [
       { title: "Data & Pipeline — SoundMetrics" },
@@ -58,7 +53,6 @@ function DataPage() {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const exchanged = useRef(false);
 
   const connection = useQuery({ queryKey: ["connection"], queryFn: () => getSpotifyConnection() });
   const jobs = useQuery({
@@ -73,72 +67,6 @@ function DataPage() {
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
 
-  // Handle the Spotify redirect back to this page.
-  useEffect(() => {
-    if (typeof window === "undefined" || exchanged.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    const state = params.get("state");
-    const error = params.get("error");
-    if (!code && !error) return;
-    exchanged.current = true;
-    window.history.replaceState({}, "", window.location.pathname);
-
-    if (error) {
-      toast.error(`Spotify denied the connection: ${error}`);
-      return;
-    }
-
-    const verifier = localStorage.getItem(PKCE_VERIFIER_KEY);
-    const expectedState = localStorage.getItem(PKCE_STATE_KEY);
-    localStorage.removeItem(PKCE_VERIFIER_KEY);
-    localStorage.removeItem(PKCE_STATE_KEY);
-
-    if (!verifier || !state || state !== expectedState) {
-      toast.error("Connection state mismatch — please try connecting again.");
-      return;
-    }
-
-    completeSpotifyAuth({
-      data: { code: code!, codeVerifier: verifier, redirectUri: redirectUri() },
-    })
-      .then((result) => {
-        if (!result.ok) {
-          toast.error(result.error ?? "Could not connect to Spotify");
-          return;
-        }
-        toast.success(`Connected as ${result.displayName ?? "your Spotify account"}`);
-        void queryClient.invalidateQueries();
-      })
-      .catch(() => toast.error("Could not complete the Spotify connection"));
-  }, [queryClient]);
-
-  const connect = useMutation({
-    mutationFn: async () => {
-      const verifier = randomToken(48);
-      const state = randomToken(16);
-      const challenge = await codeChallengeFrom(verifier);
-      localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-      localStorage.setItem(PKCE_STATE_KEY, state);
-      const result = await startSpotifyAuth({
-        data: { redirectUri: redirectUri(), codeChallenge: challenge, state },
-      });
-      if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
-      // Spotify refuses to render inside an iframe (the Lovable preview), so
-      // open the authorization page in a top-level context instead.
-      const inIframe = window.self !== window.top;
-      if (inIframe) {
-        const opened = window.open(result.url, "_blank", "noopener,noreferrer");
-        if (!opened) {
-          throw new Error("Allow pop-ups for this preview, then try connecting again.");
-        }
-        toast.info("Finish signing in to Spotify in the new tab.");
-      } else {
-        window.location.href = result.url;
-      }
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
 
   const disconnect = useMutation({
     mutationFn: () => disconnectSpotify(),
@@ -249,20 +177,13 @@ function DataPage() {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Authorise SoundMetrics to read your recently played tracks. Every URI below must be
-                registered in your Spotify app (Dashboard → your app → Settings → Redirect URIs →
-                Save) — exactly, with no trailing slash. The highlighted one is what this tab sends.
+                Your Spotify link was removed. Sign in with Spotify again to resume live polling —
+                your history stays exactly where it is.
               </p>
-              <RedirectUriList />
-
-
-              <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
-                {connect.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Zap className="h-4 w-4" />
-                )}
-                Connect Spotify
+              <Button asChild>
+                <Link to="/auth">
+                  <Zap className="h-4 w-4" /> Reconnect Spotify
+                </Link>
               </Button>
               {status && !status.configured && (
                 <p className="text-xs text-destructive">
@@ -270,6 +191,7 @@ function DataPage() {
                 </p>
               )}
             </div>
+
           )}
         </Panel>
 
@@ -416,50 +338,4 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function redirectUri(): string {
-  return `${window.location.origin}/data`;
-}
-
-const PROJECT_ID = "bfc8631d-0190-4537-8bc6-afb57a298576";
-
-function RedirectUriList() {
-  const [current, setCurrent] = useState<string | null>(null);
-  useEffect(() => setCurrent(redirectUri()), []);
-
-  const uris = [
-    `https://${PROJECT_ID}.lovableproject.com/data`,
-    `https://id-preview--${PROJECT_ID}.lovable.app/data`,
-    `https://project--${PROJECT_ID}-dev.lovable.app/data`,
-  ];
-  const all = current && !uris.includes(current) ? [current, ...uris] : uris;
-
-  return (
-    <ul className="space-y-1">
-      {all.map((uri) => {
-        const active = uri === current;
-        return (
-          <li
-            key={uri}
-            className={`flex items-center gap-2 rounded border px-2 py-1 ${
-              active ? "border-primary/60 bg-elevated" : "border-border/60"
-            }`}
-          >
-            <code className="flex-1 break-all font-mono text-[11px]">{uri}</code>
-            {active && <span className="text-[10px] uppercase text-primary">this tab</span>}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                void navigator.clipboard.writeText(uri);
-                toast.success("Copied");
-              }}
-            >
-              Copy
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 

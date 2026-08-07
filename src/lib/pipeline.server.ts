@@ -26,12 +26,15 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-async function ingest(rows: PlayRow[]): Promise<number> {
+async function ingest(userId: string, rows: PlayRow[]): Promise<number> {
   if (rows.length === 0) return 0;
   const db = await admin();
   let inserted = 0;
   for (const part of chunk(rows, INGEST_CHUNK)) {
-    const { data, error } = await db.rpc("ingest_plays", { p_rows: part });
+    const { data, error } = await db.rpc("ingest_plays", {
+      p_user_id: userId,
+      p_rows: part as unknown as never,
+    });
     if (error) throw new Error(error.message);
     inserted += Number(data?.[0]?.inserted ?? 0);
   }
@@ -40,24 +43,30 @@ async function ingest(rows: PlayRow[]): Promise<number> {
 
 // ─────────────────────────── 1. Live polling ───────────────────────────
 
-export async function pollRecentlyPlayed() {
+/** Polls one user's recently-played feed. */
+export async function pollRecentlyPlayed(userId: string) {
   const db = await admin();
-  await db.from("poll_state").update({ last_run_at: new Date().toISOString() }).eq("id", true);
+  await db
+    .from("poll_state")
+    .upsert(
+      { user_id: userId, last_run_at: new Date().toISOString() },
+      { onConflict: "user_id" },
+    );
 
   try {
-    const token = await getValidAccessToken();
+    const token = await getValidAccessToken(userId);
     if (!token) {
       await db
         .from("poll_state")
         .update({ last_status: "not_connected", last_error: null })
-        .eq("id", true);
+        .eq("user_id", userId);
       return { status: "not_connected" as const, added: 0 };
     }
 
     const { data: state } = await db
       .from("poll_state")
       .select("last_after_cursor")
-      .eq("id", true)
+      .eq("user_id", userId)
       .maybeSingle();
 
     const params = new URLSearchParams({ limit: "50" });
@@ -99,7 +108,7 @@ export async function pollRecentlyPlayed() {
       });
     }
 
-    const added = await ingest(rows);
+    const added = await ingest(userId, rows);
 
     await db
       .from("poll_state")
@@ -110,7 +119,7 @@ export async function pollRecentlyPlayed() {
         last_error: null,
         plays_added: added,
       })
-      .eq("id", true);
+      .eq("user_id", userId);
 
     return { status: "ok" as const, added, seen: rows.length };
   } catch (error) {
@@ -121,9 +130,27 @@ export async function pollRecentlyPlayed() {
     await db
       .from("poll_state")
       .update({ last_status: "skipped", last_error: message.slice(0, 500) })
-      .eq("id", true);
+      .eq("user_id", userId);
     return { status: "skipped" as const, added: 0, error: message };
   }
+}
+
+/** Cron entry point: polls every connected account. */
+export async function pollAllUsers() {
+  const db = await admin();
+  const { data: accounts } = await db.from("spotify_auth").select("user_id");
+  const results: Array<{ userId: string; status: string; added: number }> = [];
+
+  for (const account of accounts ?? []) {
+    const result = await pollRecentlyPlayed(account.user_id);
+    results.push({ userId: account.user_id, status: result.status, added: result.added });
+  }
+
+  return {
+    users: results.length,
+    added: results.reduce((sum, entry) => sum + entry.added, 0),
+    results,
+  };
 }
 
 // ────────────────── 2. Extended Streaming History import ──────────────────
@@ -187,7 +214,7 @@ export async function processImportBatch() {
       });
     }
 
-    const inserted = await ingest(rows);
+    const inserted = await ingest(job.user_id, rows);
     const nextOffset = job.cursor_offset + slice.length;
     const done = nextOffset >= parsed.length;
 
@@ -226,6 +253,20 @@ export async function processImportBatch() {
 const METADATA_BATCH = 50;
 const APPLE_BATCH = 25;
 
+/**
+ * The track/artist catalog is shared across users, so any connected account's
+ * token can resolve it.
+ */
+async function anyAccessToken(): Promise<string | null> {
+  const db = await admin();
+  const { data: accounts } = await db.from("spotify_auth").select("user_id").limit(10);
+  for (const account of accounts ?? []) {
+    const token = await getValidAccessToken(account.user_id).catch(() => null);
+    if (token) return token;
+  }
+  return null;
+}
+
 /** Step A: pull ISRC + artist + album art from Spotify for newly seen tracks. */
 async function fetchTrackMetadata(): Promise<number> {
   const db = await admin();
@@ -238,7 +279,7 @@ async function fetchTrackMetadata(): Promise<number> {
 
   if (!pending || pending.length === 0) return 0;
 
-  const token = await getValidAccessToken();
+  const token = await anyAccessToken();
   if (!token) return 0;
 
   const ids = pending.map((row) => row.track_id);

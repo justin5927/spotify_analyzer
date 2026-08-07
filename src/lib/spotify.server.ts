@@ -34,11 +34,19 @@ export function buildAuthorizeUrl(input: {
   return `https://accounts.spotify.com/authorize?${params.toString()}`;
 }
 
-type TokenResponse = {
+export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
   expires_in: number;
   scope?: string;
+};
+
+export type SpotifyProfile = {
+  id?: string;
+  display_name?: string;
+  email?: string;
+  product?: string;
+  images?: Array<{ url?: string }>;
 };
 
 async function postToken(body: URLSearchParams): Promise<TokenResponse> {
@@ -54,12 +62,16 @@ async function postToken(body: URLSearchParams): Promise<TokenResponse> {
   return JSON.parse(text) as TokenResponse;
 }
 
-/** PKCE authorization-code exchange. No client secret is used or required. */
+/**
+ * PKCE authorization-code exchange. No client secret is used or required.
+ * Returns the tokens plus the Spotify profile; persistence is the caller's job
+ * because the tokens are stored against the app user that signs in.
+ */
 export async function exchangeAuthorizationCode(input: {
   code: string;
   codeVerifier: string;
   redirectUri: string;
-}) {
+}): Promise<{ tokens: TokenResponse; profile: SpotifyProfile }> {
   const tokens = await postToken(
     new URLSearchParams({
       grant_type: "authorization_code",
@@ -71,37 +83,45 @@ export async function exchangeAuthorizationCode(input: {
   );
   if (!tokens.refresh_token) throw new Error("Spotify did not return a refresh token");
 
-  const profile = (await spotifyRequest("/me", tokens.access_token)) as {
-    id?: string;
-    display_name?: string;
-    email?: string;
-    product?: string;
-  };
+  const profile = (await spotifyRequest("/me", tokens.access_token)) as SpotifyProfile;
+  return { tokens, profile };
+}
 
+export async function persistSpotifyTokens(
+  userId: string,
+  tokens: TokenResponse,
+  profile: SpotifyProfile,
+) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.from("spotify_auth").upsert({
-    id: true,
-    spotify_user_id: profile.id ?? null,
-    display_name: profile.display_name ?? null,
-    email: profile.email ?? null,
-    product: profile.product ?? null,
-    access_token_enc: await encryptSecret(tokens.access_token),
-    refresh_token_enc: await encryptSecret(tokens.refresh_token),
-    expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
-    scope: tokens.scope ?? SPOTIFY_SCOPES,
-  });
+  const { error } = await supabaseAdmin.from("spotify_auth").upsert(
+    {
+      user_id: userId,
+      spotify_user_id: profile.id ?? null,
+      display_name: profile.display_name ?? null,
+      email: profile.email ?? null,
+      product: profile.product ?? null,
+      access_token_enc: await encryptSecret(tokens.access_token),
+      refresh_token_enc: await encryptSecret(tokens.refresh_token!),
+      expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+      scope: tokens.scope ?? SPOTIFY_SCOPES,
+    },
+    { onConflict: "user_id" },
+  );
   if (error) throw new Error(error.message);
-
-  return { displayName: profile.display_name ?? profile.id ?? "Spotify user" };
 }
 
 /**
- * Returns a usable access token, refreshing it transparently when it is
- * within 60s of expiry. Returns null when no account is connected.
+ * Returns a usable access token for one app user, refreshing it transparently
+ * when it is within 60s of expiry. Returns null when that user has no account
+ * connected.
  */
-export async function getValidAccessToken(): Promise<string | null> {
+export async function getValidAccessToken(userId: string): Promise<string | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("spotify_auth").select("*").eq("id", true).maybeSingle();
+  const { data } = await supabaseAdmin
+    .from("spotify_auth")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
   if (!data) return null;
 
   if (new Date(data.expires_at).getTime() - Date.now() > 60_000) {
@@ -127,7 +147,7 @@ export async function getValidAccessToken(): Promise<string | null> {
         : data.refresh_token_enc,
       expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
     })
-    .eq("id", true);
+    .eq("user_id", userId);
 
   return tokens.access_token;
 }
