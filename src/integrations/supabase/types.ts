@@ -55,6 +55,7 @@ export type Database = {
           storage_path: string
           total_rows: number
           updated_at: string
+          user_id: string
         }
         Insert: {
           created_at?: string
@@ -69,6 +70,7 @@ export type Database = {
           storage_path: string
           total_rows?: number
           updated_at?: string
+          user_id: string
         }
         Update: {
           created_at?: string
@@ -83,6 +85,22 @@ export type Database = {
           storage_path?: string
           total_rows?: number
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      legacy_claim: {
+        Row: {
+          claimed_by: string | null
+          spotify_user_id: string
+        }
+        Insert: {
+          claimed_by?: string | null
+          spotify_user_id: string
+        }
+        Update: {
+          claimed_by?: string | null
+          spotify_user_id?: string
         }
         Relationships: []
       }
@@ -98,6 +116,7 @@ export type Database = {
           sources: string[]
           track_id: string
           track_name: string | null
+          user_id: string | null
         }
         Insert: {
           album_name?: string | null
@@ -110,6 +129,7 @@ export type Database = {
           sources?: string[]
           track_id: string
           track_name?: string | null
+          user_id?: string | null
         }
         Update: {
           album_name?: string | null
@@ -122,12 +142,12 @@ export type Database = {
           sources?: string[]
           track_id?: string
           track_name?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
       poll_state: {
         Row: {
-          id: boolean
           last_after_cursor: number | null
           last_error: string | null
           last_run_at: string | null
@@ -135,9 +155,9 @@ export type Database = {
           last_success_at: string | null
           plays_added: number
           updated_at: string
+          user_id: string
         }
         Insert: {
-          id?: boolean
           last_after_cursor?: number | null
           last_error?: string | null
           last_run_at?: string | null
@@ -145,15 +165,49 @@ export type Database = {
           last_success_at?: string | null
           plays_added?: number
           updated_at?: string
+          user_id: string
         }
         Update: {
-          id?: boolean
           last_after_cursor?: number | null
           last_error?: string | null
           last_run_at?: string | null
           last_status?: string | null
           last_success_at?: string | null
           plays_added?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          image_url: string | null
+          product: string | null
+          spotify_user_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+          image_url?: string | null
+          product?: string | null
+          spotify_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          image_url?: string | null
+          product?: string | null
+          spotify_user_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -165,12 +219,12 @@ export type Database = {
           display_name: string | null
           email: string | null
           expires_at: string
-          id: boolean
           product: string | null
           refresh_token_enc: string
           scope: string | null
           spotify_user_id: string | null
           updated_at: string
+          user_id: string
         }
         Insert: {
           access_token_enc: string
@@ -178,12 +232,12 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           expires_at: string
-          id?: boolean
           product?: string | null
           refresh_token_enc: string
           scope?: string | null
           spotify_user_id?: string | null
           updated_at?: string
+          user_id: string
         }
         Update: {
           access_token_enc?: string
@@ -191,12 +245,12 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           expires_at?: string
-          id?: boolean
           product?: string | null
           refresh_token_enc?: string
           scope?: string | null
           spotify_user_id?: string | null
           updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -302,7 +356,7 @@ export type Database = {
     }
     Functions: {
       ingest_plays: {
-        Args: { p_rows: Json }
+        Args: { p_rows: Json; p_user_id: string }
         Returns: {
           inserted: number
           merged: number
@@ -324,17 +378,6 @@ export type Database = {
           dow: number
           hour: number
           plays: number
-        }[]
-      }
-      stats_genre_tempo: {
-        Args: { p_from: string; p_limit?: number; p_to: string }
-        Returns: {
-          avg_tempo: number
-          genre: string
-          max_tempo: number
-          min_tempo: number
-          plays: number
-          tracks: number
         }[]
       }
       stats_hour_histogram: {
