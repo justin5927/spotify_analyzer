@@ -39,17 +39,15 @@ export const getRecentPlays = createServerFn({ method: "GET" }).handler(async ()
 });
 
 export const getDashboard = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({
-        // "Lifetime" sends the epoch rather than null so every range is a real
-        // date-range filter over played_at.
-        from: z.string().datetime(),
-        to: z.string().datetime(),
-        bucket: z.enum(["hour", "day", "week", "month"]),
-        timezone: z.string().min(1).max(64),
-      })
-      .parse(data),
+  .validator(
+    z.object({
+      // "Lifetime" sends the epoch rather than null so every range is a real
+      // date-range filter over played_at.
+      from: z.string().datetime(),
+      to: z.string().datetime(),
+      bucket: z.enum(["hour", "day", "week", "month"]),
+      timezone: z.string().min(1).max(64),
+    }),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -117,7 +115,7 @@ export const getDashboard = createServerFn({ method: "POST" })
   });
 
 export const getTrackDetail = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ trackId: z.string().min(1).max(64) }).parse(data))
+  .validator(z.object({ trackId: z.string().min(1).max(64) }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [detail, timeline, recent] = await Promise.all([

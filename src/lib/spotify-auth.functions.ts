@@ -2,14 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const startSpotifyAuth = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({
-        redirectUri: z.string().url(),
-        codeChallenge: z.string().min(20).max(200),
-        state: z.string().min(8).max(128),
-      })
-      .parse(data),
+  .validator(
+    z.object({
+      redirectUri: z.string().url(),
+      codeChallenge: z.string().min(20).max(200),
+      state: z.string().min(8).max(128),
+    }),
   )
   .handler(async ({ data }) => {
     const { buildAuthorizeUrl } = await import("@/lib/spotify.server");
@@ -21,14 +19,12 @@ export const startSpotifyAuth = createServerFn({ method: "POST" })
   });
 
 export const completeSpotifyAuth = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z
-      .object({
-        code: z.string().min(10),
-        codeVerifier: z.string().min(20).max(200),
-        redirectUri: z.string().url(),
-      })
-      .parse(data),
+  .validator(
+    z.object({
+      code: z.string().min(10),
+      codeVerifier: z.string().min(20).max(200),
+      redirectUri: z.string().url(),
+    }),
   )
   .handler(async ({ data }) => {
     const { exchangeAuthorizationCode } = await import("@/lib/spotify.server");
