@@ -433,11 +433,20 @@ async function fetchAppleGenres(): Promise<number> {
 }
 
 export async function runEnrichmentBatch() {
-  const metadata = await fetchTrackMetadata().catch((error) => {
-    console.warn("[enrich] metadata step failed", error);
+  const errors: string[] = [];
+  const metadata = await fetchTrackMetadata().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[enrich] metadata step failed", message);
+    errors.push(`metadata: ${message}`);
     return 0;
   });
-  const apple = await fetchAppleGenres();
+  const apple = await fetchAppleGenres().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[enrich] apple step failed", message);
+    errors.push(`apple: ${message}`);
+    return 0;
+  });
   // Tempo enrichment is disabled for now.
-  return { metadata, apple, tempo: 0 };
+  return { metadata, apple, tempo: 0, errors };
 }
+
