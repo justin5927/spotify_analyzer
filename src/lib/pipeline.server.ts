@@ -250,7 +250,7 @@ export async function processImportBatch() {
 
 // ──────────────────────── 3. Enrichment pipeline ────────────────────────
 
-const METADATA_BATCH = 50;
+const METADATA_BATCH = 5;
 const APPLE_BATCH = 25;
 
 /**
