@@ -117,17 +117,27 @@ function AuthPage() {
           return;
         }
         toast.success(`Signed in as ${result.displayName}`);
-        // If this page is the popup opened from the preview iframe, hand control
-        // back to the opener (it polls for the shared session) and close.
+        // If this page is the popup opened from the preview iframe, hand the
+        // session back to the opener (its storage is partitioned) and close.
         if (window.opener && window.opener !== window) {
           try {
-            window.opener.postMessage({ type: "soundmetrics:signed-in" }, window.location.origin);
+            window.opener.postMessage(
+              {
+                type: "soundmetrics:signed-in",
+                session: {
+                  access_token: result.session.accessToken,
+                  refresh_token: result.session.refreshToken,
+                },
+              },
+              window.location.origin,
+            );
           } catch {
             /* ignore */
           }
           window.close();
           return;
         }
+
         void navigate({ to: "/", replace: true });
       })
       .catch(() => {
