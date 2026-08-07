@@ -1,4 +1,4 @@
-import { lookupByIsrc, appleConfigured } from "./apple.server";
+import { lookupByIsrc, appleConfigured, searchSong } from "./apple.server";
 import { getValidAccessToken, spotifyRequest } from "./spotify.server";
 
 export type PlayRow = {
@@ -250,7 +250,7 @@ export async function processImportBatch() {
 
 // ──────────────────────── 3. Enrichment pipeline ────────────────────────
 
-const METADATA_BATCH = 50;
+const METADATA_BATCH = 25;
 const APPLE_BATCH = 25;
 
 /**
@@ -267,23 +267,109 @@ async function anyAccessToken(): Promise<string | null> {
   return null;
 }
 
+/**
+ * Fallback catalog resolver. Spotify's catalog endpoints (/tracks, /artists)
+ * return 403 for apps without extended quota, so we resolve names, artwork,
+ * ISRC and genres straight from Apple Music's catalog search using the track
+ * and artist names captured with each play.
+ */
+async function resolveViaApple(trackIds: string[]): Promise<number> {
+  if (!appleConfigured() || trackIds.length === 0) return 0;
+  const db = await admin();
+  let resolved = 0;
+
+  for (const trackId of trackIds) {
+    const { data: play } = await db
+      .from("plays")
+      .select("track_name, artist_name, album_name")
+      .eq("track_id", trackId)
+      .not("track_name", "is", null)
+      .limit(1)
+      .maybeSingle();
+
+    const attemptFailure = async () => {
+      const { data: row } = await db
+        .from("tracks")
+        .select("metadata_attempts")
+        .eq("track_id", trackId)
+        .maybeSingle();
+      const attempts = (row?.metadata_attempts ?? 0) + 1;
+      await db
+        .from("tracks")
+        .update({
+          metadata_attempts: attempts,
+          metadata_status: attempts >= 3 ? "unavailable" : "pending",
+        })
+        .eq("track_id", trackId);
+    };
+
+    if (!play?.track_name) {
+      await attemptFailure();
+      continue;
+    }
+
+    let match: Awaited<ReturnType<typeof searchSong>> = null;
+    try {
+      match = await searchSong(play.track_name, play.artist_name);
+    } catch (error) {
+      console.warn("[enrich] apple search failed", error);
+      await attemptFailure();
+      continue;
+    }
+
+    if (!match) {
+      await attemptFailure();
+      continue;
+    }
+
+    await db
+      .from("tracks")
+      .update({
+        name: match.name,
+        artist_name: match.artistName ?? play.artist_name,
+        album_name: match.albumName ?? play.album_name,
+        album_image_url: match.artworkUrl,
+        duration_ms: match.durationMs,
+        isrc: match.isrc,
+        metadata_status: "resolved",
+      })
+      .eq("track_id", trackId);
+
+    if (match.isrc) {
+      await db.from("track_enrichment").upsert(
+        {
+          isrc: match.isrc,
+          apple_song_id: match.appleId,
+          apple_genre_names: match.genreNames,
+          apple_status: match.genreNames.length > 0 ? "resolved" : "unavailable",
+        },
+        { onConflict: "isrc" },
+      );
+    }
+    resolved += 1;
+  }
+
+  return resolved;
+}
+
 /** Step A: pull ISRC + artist + album art from Spotify for newly seen tracks. */
 async function fetchTrackMetadata(): Promise<number> {
   const db = await admin();
-  const { data: pending } = await db
+  const { data: pending, error: pendingError } = await db
     .from("tracks")
     .select("track_id")
     .eq("metadata_status", "pending")
     .lt("metadata_attempts", 3)
     .limit(METADATA_BATCH);
 
+  if (pendingError) throw new Error(`pending tracks query failed: ${pendingError.message}`);
   if (!pending || pending.length === 0) return 0;
 
-  const token = await anyAccessToken();
-  if (!token) return 0;
-
   const ids = pending.map((row) => row.track_id);
-  const payload = (await spotifyRequest(`/tracks?ids=${ids.join(",")}`, token)) as {
+  const token = await anyAccessToken();
+  if (!token) return resolveViaApple(ids);
+
+  let payload: {
     tracks?: Array<{
       id?: string;
       name?: string;
@@ -294,6 +380,14 @@ async function fetchTrackMetadata(): Promise<number> {
       artists?: Array<{ id?: string; name?: string }>;
     } | null>;
   };
+  try {
+    payload = (await spotifyRequest(`/tracks?ids=${ids.join(",")}`, token)) as typeof payload;
+  } catch (error) {
+    // 403 = app lacks catalog quota. Apple Music covers the same fields.
+    console.warn("[enrich] spotify catalog unavailable, using Apple", error);
+    return resolveViaApple(ids);
+  }
+
 
   const artistIds = new Set<string>();
   const enrichmentSeeds = new Set<string>();
@@ -355,7 +449,13 @@ async function fetchTrackMetadata(): Promise<number> {
     const missing = [...artistIds].filter((id) => !knownIds.has(id));
 
     if (missing.length > 0) {
-      const artistPayload = (await spotifyRequest(`/artists?ids=${missing.join(",")}`, token)) as {
+      const artistPayload = (await spotifyRequest(`/artists?ids=${missing.join(",")}`, token).catch(
+        (error: unknown) => {
+          console.warn("[enrich] spotify artists unavailable", error);
+          return {};
+        },
+      )) as {
+
         artists?: Array<{
           id?: string;
           name?: string;
@@ -431,11 +531,20 @@ async function fetchAppleGenres(): Promise<number> {
 }
 
 export async function runEnrichmentBatch() {
-  const metadata = await fetchTrackMetadata().catch((error) => {
-    console.warn("[enrich] metadata step failed", error);
+  const errors: string[] = [];
+  const metadata = await fetchTrackMetadata().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[enrich] metadata step failed", message);
+    errors.push(`metadata: ${message}`);
     return 0;
   });
-  const apple = await fetchAppleGenres();
+  const apple = await fetchAppleGenres().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[enrich] apple step failed", message);
+    errors.push(`apple: ${message}`);
+    return 0;
+  });
   // Tempo enrichment is disabled for now.
-  return { metadata, apple, tempo: 0 };
+  return { metadata, apple, tempo: 0, errors };
 }
+
