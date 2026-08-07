@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /** Issues a short-lived signed upload URL so large export files go straight to storage. */
 export const createImportUpload = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ filename: z.string().min(1).max(300) }).parse(data))
+  .validator(z.object({ filename: z.string().min(1).max(300) }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
@@ -19,8 +19,8 @@ export const createImportUpload = createServerFn({ method: "POST" })
 
 /** Queues an uploaded file for background parsing. */
 export const registerImportJob = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z.object({ filename: z.string().min(1).max(300), path: z.string().min(1).max(400) }).parse(data),
+  .validator(
+    z.object({ filename: z.string().min(1).max(300), path: z.string().min(1).max(400) }),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -44,7 +44,7 @@ export const listImportJobs = createServerFn({ method: "GET" }).handler(async ()
 });
 
 export const deleteImportJob = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("import_jobs").delete().eq("id", data.id);
@@ -53,7 +53,7 @@ export const deleteImportJob = createServerFn({ method: "POST" })
 
 /** Manual "run now" triggers so the user never has to wait for the next cron tick. */
 export const runPipelineStep = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ step: z.enum(["poll", "import", "enrich"]) }).parse(data))
+  .validator(z.object({ step: z.enum(["poll", "import", "enrich"]) }))
   .handler(async ({ data }) => {
     const pipeline = await import("@/lib/pipeline.server");
     if (data.step === "poll") return { result: await pipeline.pollRecentlyPlayed() };
