@@ -172,6 +172,32 @@ function AuthPage() {
           {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Continue with your Spotify
         </Button>
+
+        <details className="mt-4 text-left text-xs text-muted-foreground">
+          <summary className="cursor-pointer select-none text-center">
+            Getting “redirect_uri: Not matching configuration”?
+          </summary>
+          <p className="mt-2">
+            Add this exact URI to your Spotify app’s Redirect URIs, then save and retry:
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="flex-1 truncate rounded-md border border-border/70 bg-background px-2 py-1 font-mono">
+              {uri || "…"}
+            </code>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void navigator.clipboard.writeText(uri);
+                toast.success("Redirect URI copied");
+              }}
+            >
+              Copy
+            </Button>
+          </div>
+        </details>
+
       </div>
     </main>
   );
