@@ -270,17 +270,19 @@ async function anyAccessToken(): Promise<string | null> {
 /** Step A: pull ISRC + artist + album art from Spotify for newly seen tracks. */
 async function fetchTrackMetadata(): Promise<number> {
   const db = await admin();
-  const { data: pending } = await db
+  const { data: pending, error: pendingError } = await db
     .from("tracks")
     .select("track_id")
     .eq("metadata_status", "pending")
     .lt("metadata_attempts", 3)
     .limit(METADATA_BATCH);
 
+  if (pendingError) throw new Error(`pending tracks query failed: ${pendingError.message}`);
   if (!pending || pending.length === 0) return 0;
 
   const token = await anyAccessToken();
-  if (!token) return 0;
+  if (!token) throw new Error("no usable Spotify access token for catalog enrichment");
+
 
   const ids = pending.map((row) => row.track_id);
   const payload = (await spotifyRequest(`/tracks?ids=${ids.join(",")}`, token)) as {
