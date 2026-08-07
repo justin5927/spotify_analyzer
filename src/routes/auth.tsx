@@ -41,13 +41,35 @@ function AuthPage() {
 
   useEffect(() => setUri(`${window.location.origin}/auth`), []);
 
+  // Popup handoff: the preview runs in an iframe whose storage is partitioned
+  // away from top-level windows, so the popup receives the PKCE values in the
+  // URL fragment (never sent to a server) and stores them itself.
+  useEffect(() => {
+    if (handled.current) return;
+    const hash = window.location.hash;
+    if (!hash.startsWith("#pkce=")) return;
+    handled.current = true;
+    try {
+      const [verifier, state, encodedUrl] = decodeURIComponent(hash.slice("#pkce=".length)).split("|");
+      if (!verifier || !state || !encodedUrl) throw new Error("bad handoff");
+      localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
+      localStorage.setItem(PKCE_STATE_KEY, state);
+      window.history.replaceState({}, "", window.location.pathname);
+      window.location.replace(decodeURIComponent(encodedUrl));
+    } catch {
+      toast.error("Could not start the Spotify sign-in");
+      handled.current = false;
+    }
+  }, []);
 
   // Already signed in? Go straight to the dashboard.
   useEffect(() => {
+    if (handled.current) return;
     void supabase.auth.getUser().then(({ data }) => {
       if (data.user && !handled.current) void navigate({ to: "/", replace: true });
     });
   }, [navigate]);
+
 
   // Handle the Spotify redirect back to this page.
   useEffect(() => {
@@ -95,17 +117,27 @@ function AuthPage() {
           return;
         }
         toast.success(`Signed in as ${result.displayName}`);
-        // If this page is the popup opened from the preview iframe, hand control
-        // back to the opener (it polls for the shared session) and close.
+        // If this page is the popup opened from the preview iframe, hand the
+        // session back to the opener (its storage is partitioned) and close.
         if (window.opener && window.opener !== window) {
           try {
-            window.opener.postMessage({ type: "soundmetrics:signed-in" }, window.location.origin);
+            window.opener.postMessage(
+              {
+                type: "soundmetrics:signed-in",
+                session: {
+                  access_token: result.session.accessToken,
+                  refresh_token: result.session.refreshToken,
+                },
+              },
+              window.location.origin,
+            );
           } catch {
             /* ignore */
           }
           window.close();
           return;
         }
+
         void navigate({ to: "/", replace: true });
       })
       .catch(() => {
@@ -130,20 +162,53 @@ function AuthPage() {
       // Spotify refuses to render inside an iframe (the Lovable preview), so
       // open the authorization page in a top-level context instead.
       if (window.self !== window.top) {
-        const popup = window.open(result.url, "spotify-auth", "width=520,height=720");
+        // Browsers partition this iframe's storage away from the top-level
+        // popup, so hand the PKCE values over in the fragment instead.
+        const handoff = `${window.location.origin}/auth#pkce=${encodeURIComponent(
+          `${verifier}|${state}|${encodeURIComponent(result.url)}`,
+        )}`;
+        const popup = window.open(handoff, "spotify-auth", "width=520,height=720");
         if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
         toast.info("Finish signing in to Spotify in the new window.");
         setFinishing(true);
-        // The popup shares this origin's storage, so poll for the session it creates.
+
+        const finish = () => {
+          handled.current = true;
+          void navigate({ to: "/", replace: true });
+        };
+
+        const onMessage = (event: MessageEvent) => {
+          if (event.origin !== window.location.origin) return;
+          const payload = event.data as
+            | { type?: string; session?: { access_token: string; refresh_token: string } }
+            | null;
+          if (!payload || payload.type !== "soundmetrics:signed-in") return;
+          window.removeEventListener("message", onMessage);
+          window.clearInterval(timer);
+          if (payload.session) {
+            void supabase.auth
+              .setSession({
+                access_token: payload.session.access_token,
+                refresh_token: payload.session.refresh_token,
+              })
+              .then(finish);
+          } else {
+            finish();
+          }
+        };
+        window.addEventListener("message", onMessage);
+
+        // Fallback for browsers that do share storage with the popup.
         const started = Date.now();
         const timer = window.setInterval(() => {
           void supabase.auth.getSession().then(({ data }) => {
             if (data.session) {
               window.clearInterval(timer);
-              handled.current = true;
-              void navigate({ to: "/", replace: true });
+              window.removeEventListener("message", onMessage);
+              finish();
             } else if (Date.now() - started > 5 * 60_000 || (popup.closed && Date.now() - started > 3000)) {
               window.clearInterval(timer);
+              window.removeEventListener("message", onMessage);
               setFinishing(false);
             }
           });
@@ -156,6 +221,7 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+
   }
 
   return (
