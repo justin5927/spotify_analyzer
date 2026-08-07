@@ -37,6 +37,10 @@ function AuthPage() {
   const handled = useRef(false);
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [uri, setUri] = useState("");
+
+  useEffect(() => setUri(`${window.location.origin}/auth`), []);
+
 
   // Already signed in? Go straight to the dashboard.
   useEffect(() => {
