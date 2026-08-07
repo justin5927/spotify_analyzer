@@ -9,7 +9,7 @@ import { signInWithSpotify, startSpotifyAuth } from "@/lib/spotify-auth.function
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 
 export const Route = createFileRoute("/auth")({
-  ssr: false,
+
   head: () => ({
     meta: [
       { title: "Sign in with Spotify — SoundMetrics" },
