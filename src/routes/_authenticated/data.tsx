@@ -326,6 +326,8 @@ function DataPage() {
                 </li>
               ))}
             </ul>
+            </>
+
           ) : (
             <EmptyState
               title="No imports yet"
