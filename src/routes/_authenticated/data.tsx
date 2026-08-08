@@ -105,6 +105,11 @@ function DataPage() {
       }
       toast.success(`Queued ${files.length} file${files.length > 1 ? "s" : ""} for import`);
       void queryClient.invalidateQueries({ queryKey: ["import-jobs"] });
+      // Start processing immediately instead of waiting for the next scheduled run.
+      void runPipelineStep({ data: { step: "import" } })
+        .then(() => queryClient.invalidateQueries())
+        .catch(() => undefined);
+
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Upload failed");
     } finally {
