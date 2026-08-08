@@ -168,7 +168,11 @@ type StreamingEntry = {
   spotify_track_uri?: string | null;
 };
 
-export async function processImportBatch() {
+const IMPORT_ROW_BUDGET = 40_000;
+const IMPORT_TIME_BUDGET_MS = 20_000;
+
+/** Processes a single chunk of the oldest pending job. Returns null when the queue is empty. */
+async function processOneImportChunk() {
   const db = await admin();
 
   const { data: job } = await db
@@ -179,7 +183,7 @@ export async function processImportBatch() {
     .limit(1)
     .maybeSingle();
 
-  if (!job) return { status: "idle" as const };
+  if (!job) return null;
 
   try {
     const { data: file, error: downloadError } = await db.storage
@@ -236,7 +240,14 @@ export async function processImportBatch() {
       await db.storage.from(IMPORT_BUCKET).remove([job.storage_path]);
     }
 
-    return { status: done ? ("completed" as const) : ("processing" as const), inserted, skipped };
+    return {
+      status: done ? ("completed" as const) : ("processing" as const),
+      filename: job.filename,
+      rows: slice.length,
+      inserted,
+      skipped,
+      fatal: false,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[import] job failed", message);
@@ -244,9 +255,47 @@ export async function processImportBatch() {
       .from("import_jobs")
       .update({ status: "failed", error: message.slice(0, 500) })
       .eq("id", job.id);
-    return { status: "failed" as const, error: message };
+    return {
+      status: "failed" as const,
+      filename: job.filename,
+      rows: 0,
+      inserted: 0,
+      skipped: 0,
+      error: message,
+      fatal: false,
+    };
   }
 }
+
+/**
+ * Drains the import queue, processing as many chunks as fit inside a row and
+ * time budget so a batch of uploaded files lands in seconds instead of hours.
+ */
+export async function processImportBatch() {
+  const startedAt = Date.now();
+  const results: Awaited<ReturnType<typeof processOneImportChunk>>[] = [];
+  let rowsProcessed = 0;
+
+  for (;;) {
+    const result = await processOneImportChunk();
+    if (!result) break;
+    results.push(result);
+    rowsProcessed += result.rows;
+    if (rowsProcessed >= IMPORT_ROW_BUDGET) break;
+    if (Date.now() - startedAt > IMPORT_TIME_BUDGET_MS) break;
+  }
+
+  if (results.length === 0) return { status: "idle" as const, jobs: 0, inserted: 0, skipped: 0 };
+
+  return {
+    status: "processed" as const,
+    jobs: results.length,
+    inserted: results.reduce((sum, r) => sum + (r?.inserted ?? 0), 0),
+    skipped: results.reduce((sum, r) => sum + (r?.skipped ?? 0), 0),
+    results,
+  };
+}
+
 
 // ──────────────────────── 3. Enrichment pipeline ────────────────────────
 

@@ -105,6 +105,11 @@ function DataPage() {
       }
       toast.success(`Queued ${files.length} file${files.length > 1 ? "s" : ""} for import`);
       void queryClient.invalidateQueries({ queryKey: ["import-jobs"] });
+      // Start processing immediately instead of waiting for the next scheduled run.
+      void runPipelineStep({ data: { step: "import" } })
+        .then(() => queryClient.invalidateQueries())
+        .catch(() => undefined);
+
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Upload failed");
     } finally {
@@ -279,6 +284,16 @@ function DataPage() {
 
         <div className="mt-5">
           {jobs.data?.length ? (
+            <>
+              <p className="mb-3 text-xs text-muted-foreground">
+                {formatNumber(jobs.data.filter((j) => j.status === "completed").length)} of{" "}
+                {formatNumber(jobs.data.length)} files processed ·{" "}
+                {formatNumber(
+                  jobs.data.filter((j) => j.status === "queued" || j.status === "processing")
+                    .length,
+                )}{" "}
+                still in the queue
+              </p>
             <ul className="divide-y divide-border">
               {jobs.data.map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -286,14 +301,17 @@ function DataPage() {
                     <span className="block truncate text-sm font-medium">{job.filename}</span>
                     <span className="block text-xs text-muted-foreground">
                       {formatDateTime(job.created_at)} ·{" "}
-                      {formatNumber(job.inserted_rows ?? 0)} inserted /{" "}
-                      {formatNumber(job.processed_rows ?? 0)} read of{" "}
-                      {formatNumber(job.total_rows ?? 0)} rows
+                      {job.status === "completed" && (job.inserted_rows ?? 0) === 0
+                        ? "no music plays in this file"
+                        : `${formatNumber(job.inserted_rows ?? 0)} inserted / ${formatNumber(
+                            job.processed_rows ?? 0,
+                          )} read of ${formatNumber(job.total_rows ?? 0)} rows`}
                     </span>
                     {job.error && (
                       <span className="mt-1 block text-xs text-destructive">{job.error}</span>
                     )}
                   </span>
+
                   <Badge variant="outline" className={STATUS_TONE[job.status] ?? ""}>
                     {job.status}
                   </Badge>
@@ -308,6 +326,8 @@ function DataPage() {
                 </li>
               ))}
             </ul>
+            </>
+
           ) : (
             <EmptyState
               title="No imports yet"
