@@ -59,7 +59,7 @@ export const getDashboard = createServerFn({ method: "POST" })
     const db = context.supabase;
     const range = { p_from: data.from, p_to: data.to };
 
-    const [overview, topTracks, topArtists, topGenres, hours, heatmap, timeline] =
+    const [overview, topTracks, topArtists, topGenres, hours, heatmap, timeline, tempoDist, energyByHour] =
       await Promise.all([
         db.rpc("stats_overview", range),
         db.rpc("stats_top_tracks", { ...range, p_limit: 20 }),
@@ -68,6 +68,8 @@ export const getDashboard = createServerFn({ method: "POST" })
         db.rpc("stats_hour_histogram", { ...range, p_tz: data.timezone }),
         db.rpc("stats_day_hour_heatmap", { ...range, p_tz: data.timezone }),
         db.rpc("stats_timeline", { ...range, p_bucket: data.bucket }),
+        db.rpc("stats_tempo_distribution", range),
+        db.rpc("stats_energy_by_hour", { ...range, p_tz: data.timezone }),
       ]);
 
     const summary = overview.data?.[0];
@@ -80,6 +82,17 @@ export const getDashboard = createServerFn({ method: "POST" })
         firstPlay: summary?.first_play ?? null,
         lastPlay: summary?.last_play ?? null,
       },
+      tempoDistribution: (tempoDist.data ?? []).map((row) => ({
+        bucket: Number(row.bucket),
+        plays: Number(row.plays),
+        tracks: Number(row.tracks),
+      })),
+      energyByHour: (energyByHour.data ?? []).map((row) => ({
+        hour: Number(row.hour),
+        avgTempo: row.avg_tempo === null ? null : Number(row.avg_tempo),
+        avgEnergy: row.avg_energy === null ? null : Number(row.avg_energy),
+        plays: Number(row.plays),
+      })),
       topTracks: (topTracks.data ?? []).map((row) => ({
         trackId: row.track_id,
         name: row.name,
@@ -87,7 +100,11 @@ export const getDashboard = createServerFn({ method: "POST" })
         image: row.album_image_url,
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
+        tempo: row.tempo === null ? null : Number(row.tempo),
+        energy: row.energy === null ? null : Number(row.energy),
+        songKey: row.song_key,
       })),
+
       topArtists: (topArtists.data ?? []).map((row) => ({
         artistId: row.artist_id,
         name: row.artist_name,
