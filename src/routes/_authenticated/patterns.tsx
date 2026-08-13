@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
-import { Heatmap, HourHistogram } from "@/components/charts";
+import { EnergyByHourChart, Heatmap, HourHistogram, TempoHistogram } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
