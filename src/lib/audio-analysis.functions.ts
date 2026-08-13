@@ -24,27 +24,31 @@ export type AnalysisPayload = {
 /** Tracks the browser lane can still measure: preview available, nothing analyzed yet. */
 export const listAnalysisQueue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { limit?: number }) => ({
+  .validator((input: { limit?: number; isrc?: string }) => ({
     limit: Math.min(Math.max(input?.limit ?? 3, 1), 10),
+    isrc: input?.isrc,
   }))
   .handler(async ({ data, context }): Promise<AnalysisQueueItem[]> => {
     const { supabase } = context;
 
-    const { data: pending } = await supabase
-      .from("track_enrichment")
-      .select("isrc")
-      .eq("analysis_status", "pending")
-      .lt("analysis_attempts", 3)
-      .limit(data.limit * 6);
-    if (!pending || pending.length === 0) return [];
+    let isrcs: string[];
+    if (data.isrc) {
+      isrcs = [data.isrc];
+    } else {
+      const { data: pending } = await supabase
+        .from("track_enrichment")
+        .select("isrc")
+        .eq("analysis_status", "pending")
+        .lt("analysis_attempts", 3)
+        .limit(data.limit * 6);
+      if (!pending || pending.length === 0) return [];
+      isrcs = pending.map((row) => row.isrc);
+    }
 
     const { data: tracks } = await supabase
       .from("tracks")
       .select("track_id, isrc, name, artist_name, preview_url")
-      .in(
-        "isrc",
-        pending.map((row) => row.isrc),
-      )
+      .in("isrc", isrcs)
       .not("preview_url", "is", null)
       .limit(data.limit);
 
@@ -56,6 +60,7 @@ export const listAnalysisQueue = createServerFn({ method: "POST" })
       previewUrl: row.preview_url as string,
     }));
   });
+
 
 /** Stores measurements from the browser lane. */
 export const saveAudioAnalysis = createServerFn({ method: "POST" })
