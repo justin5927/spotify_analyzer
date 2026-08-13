@@ -419,12 +419,107 @@ export type Database = {
           plays: number
         }[]
       }
+      stats_feature_breakdown: {
+        Args: {
+          p_from: string
+          p_group?: string
+          p_limit?: number
+          p_metric?: string
+          p_to: string
+          p_tz?: string
+        }
+        Returns: {
+          avg_value: number
+          label: string
+          measured: number
+          median_value: number
+          plays: number
+          tracks: number
+        }[]
+      }
+      stats_feature_by_dow: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: {
+          avg_energy: number
+          avg_tempo: number
+          dow: number
+          plays: number
+        }[]
+      }
+      stats_feature_by_genre: {
+        Args: {
+          p_from: string
+          p_limit?: number
+          p_metric?: string
+          p_to: string
+        }
+        Returns: {
+          avg_value: number
+          genre: string
+          median: number
+          p25: number
+          p75: number
+          plays: number
+          tracks: number
+        }[]
+      }
+      stats_feature_coverage: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          plays_with_energy: number
+          plays_with_tempo: number
+          total_plays: number
+          total_tracks: number
+          with_energy: number
+          with_key: number
+          with_tempo: number
+        }[]
+      }
+      stats_feature_scatter: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          artist_name: string
+          danceability: number
+          energy: number
+          genre: string
+          name: string
+          plays: number
+          tempo: number
+          track_id: string
+        }[]
+      }
+      stats_feature_timeline: {
+        Args: { p_bucket?: string; p_from: string; p_to: string }
+        Returns: {
+          avg_danceability: number
+          avg_energy: number
+          avg_tempo: number
+          bucket: string
+          plays: number
+        }[]
+      }
+      stats_genre_tempo_matrix: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          bucket: number
+          genre: string
+          plays: number
+        }[]
+      }
       stats_hour_histogram: {
         Args: { p_from: string; p_to: string; p_tz?: string }
         Returns: {
           hour: number
           ms_played: number
           plays: number
+        }[]
+      }
+      stats_key_distribution: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          plays: number
+          song_key: string
+          tracks: number
         }[]
       }
       stats_overview: {
