@@ -12,7 +12,7 @@ An hourly job — same style as the polling job already running — walks the un
 - Musical key and mode
 - A time signature where the source has one
 
-Source: GetSongBPM (its API key is already configured on this project), matched by track + artist name, with Apple Music's catalog data used to disambiguate. Coverage is good on mainstream catalog, thinner on obscure or very new releases; tracks that miss are marked unavailable after a few attempts so the queue drains instead of looping.
+Source: AcousticBrainz, the free open dataset of audio features, looked up through MusicBrainz using the ISRC already stored for each track (with a track + artist name fallback). No API key or cost. Coverage is strong on catalog that's been around a while, thinner on very new or obscure releases; tracks that miss are marked unavailable after a few attempts so the queue drains instead of looping.
 
 This lane needs nothing open, costs nothing per track, and is where tempo and key actually come from day to day.
 
