@@ -58,9 +58,21 @@ export function useAudioAnalysis() {
   const run = useCallback(
     async (options: { limit?: number; isrc?: string } = {}) => {
       if (running) return;
+
+      // Apple previews are AAC. A browser without that codec can never decode
+      // them, so skip rather than burning retry attempts on every track.
+      if (
+        typeof Audio !== "undefined" &&
+        !new Audio().canPlayType('audio/mp4; codecs="mp4a.40.2"')
+      ) {
+        setStatus("This browser can't decode Apple preview clips.");
+        return;
+      }
+
       cancelled.current = false;
       setRunning(true);
       setStatus("Looking for tracks to analyze…");
+
 
       try {
         const queue = await fetchQueue({
