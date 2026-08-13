@@ -81,7 +81,7 @@ export const saveAudioAnalysis = createServerFn({ method: "POST" })
     }
 
     const result = data.result;
-    const patch: Record<string, unknown> = {
+    const patch: TablesUpdate<"track_enrichment"> = {
       energy: result.energy,
       loudness: result.loudness,
       spectral_centroid: result.spectralCentroid,
