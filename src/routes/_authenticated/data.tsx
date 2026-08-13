@@ -19,6 +19,8 @@ import {
   runPipelineStep,
 } from "@/lib/imports.functions";
 import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
+import { getAudioCoverage } from "@/lib/audio-analysis.functions";
+import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 
 
@@ -66,6 +68,13 @@ function DataPage() {
     refetchInterval: 15000,
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
+  const audioCoverage = useQuery({
+    queryKey: ["audio-coverage"],
+    queryFn: () => getAudioCoverage(),
+    refetchInterval: 30000,
+  });
+  const analysis = useAudioAnalysis();
+
 
 
   const disconnect = useMutation({
@@ -77,7 +86,8 @@ function DataPage() {
   });
 
   const runStep = useMutation({
-    mutationFn: (step: "poll" | "import" | "enrich") => runPipelineStep({ data: { step } }),
+    mutationFn: (step: "poll" | "import" | "enrich" | "audio") =>
+      runPipelineStep({ data: { step } }),
     onSuccess: () => {
       toast.success("Pipeline run finished");
       void queryClient.invalidateQueries();
@@ -247,6 +257,59 @@ function DataPage() {
           )}
         </Panel>
       </div>
+
+      <Panel
+        className="mt-4"
+        title="Audio features"
+        description="Tempo and key are looked up hourly in the background. Energy, loudness and brightness are measured from Apple preview clips in this browser."
+        action={
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => runStep.mutate("audio")}
+              disabled={runStep.isPending}
+            >
+              <Zap className="h-4 w-4" /> Look up tempo
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={analysis.running}
+              onClick={() => {
+                void analysis.run({ limit: 10 }).then(() => {
+                  void queryClient.invalidateQueries({ queryKey: ["audio-coverage"] });
+                });
+              }}
+            >
+              {analysis.running ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              Analyze previews
+            </Button>
+          </div>
+        }
+      >
+        {audioCoverage.data ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <Metric label="Tracks tracked" value={formatNumber(audioCoverage.data.total)} />
+            <Metric label="Previews found" value={formatNumber(audioCoverage.data.previews)} />
+            <Metric label="Tempo known" value={formatNumber(audioCoverage.data.tempoKnown)} />
+            <Metric label="Analyzed here" value={formatNumber(audioCoverage.data.analyzed)} />
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        )}
+        {analysis.status && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {analysis.status}
+            {analysis.analyzed ? ` (${analysis.analyzed} analyzed this session)` : ""}
+          </p>
+        )}
+      </Panel>
+
 
       <Panel
         className="mt-4"

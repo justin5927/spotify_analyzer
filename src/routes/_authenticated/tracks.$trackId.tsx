@@ -6,8 +6,10 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel, StatCard } from "@/components/panel";
 import { TimelineChart } from "@/components/charts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTrackDetail } from "@/lib/stats.functions";
+import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { formatClock, formatDateTime, formatListeningTime, formatNumber } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/tracks/$trackId")({
@@ -35,6 +37,9 @@ function TrackDetail() {
     queryKey: ["track", trackId],
     queryFn: () => getTrackDetail({ data: { trackId } }),
   });
+  const analysis = useAudioAnalysis();
+
+
 
   return (
     <AppShell>
@@ -102,7 +107,71 @@ function TrackDetail() {
             />
           </div>
 
+          <Panel
+            className="mt-4"
+            title="Audio profile"
+            description={
+              track.data.analysisSource || track.data.tempoSource
+                ? `Sources: ${[track.data.tempoSource, track.data.analysisSource].filter(Boolean).join(" · ")}`
+                : "Tempo and key arrive from the hourly lookup; energy and brightness come from preview analysis."
+            }
+            action={
+              track.data.isrc ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={analysis.running}
+                  onClick={() => {
+                    void analysis.run({ isrc: track.data!.isrc! }).then(() => track.refetch());
+                  }}
+                >
+                  {analysis.running ? "Analyzing…" : "Analyze preview"}
+                </Button>
+              ) : null
+            }
+          >
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[
+                ["Tempo", track.data.tempo ? `${track.data.tempo} BPM` : "—"],
+                ["Key", track.data.songKey ?? "—"],
+                ["Time signature", track.data.timeSignature ?? "—"],
+                ["Energy", track.data.energy !== null ? track.data.energy.toFixed(2) : "—"],
+                [
+                  "Loudness",
+                  track.data.loudness !== null ? `${track.data.loudness} dB` : "—",
+                ],
+                [
+                  "Danceability",
+                  track.data.danceability !== null ? track.data.danceability.toFixed(2) : "—",
+                ],
+                [
+                  "Brightness",
+                  track.data.spectralCentroid !== null
+                    ? `${Math.round(track.data.spectralCentroid)} Hz`
+                    : "—",
+                ],
+                [
+                  "Tempo confidence",
+                  track.data.tempoConfidence !== null
+                    ? `${Math.round(track.data.tempoConfidence * 100)}%`
+                    : "—",
+                ],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-elevated px-3 py-2">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="numeral mt-0.5 text-sm font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {analysis.status && (
+              <p className="mt-3 text-xs text-muted-foreground">{analysis.status}</p>
+            )}
+          </Panel>
+
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
+
             <Panel
               className="xl:col-span-2"
               title="Play history"

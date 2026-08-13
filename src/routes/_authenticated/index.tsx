@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, Disc3, Music4, Users } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
@@ -12,6 +12,7 @@ import { getDashboard } from "@/lib/stats.functions";
 import { getCoverage } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatClock, formatListeningTime, formatNumber } from "@/lib/format";
+import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
@@ -43,6 +44,20 @@ function Overview() {
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
+
+  // Opportunistic lane: quietly measure a few preview clips while the
+  // dashboard is open. Tempo/key keep arriving from the hourly job regardless.
+  const analysis = useAudioAnalysis();
+  const startAnalysis = analysis.run;
+  const startedAnalysis = useRef(false);
+  useEffect(() => {
+    if (startedAnalysis.current) return;
+    startedAnalysis.current = true;
+    const timer = window.setTimeout(() => void startAnalysis({ limit: 3 }), 4000);
+    return () => window.clearTimeout(timer);
+  }, [startAnalysis]);
+
+
 
   const data = dashboard.data;
   const avgTrackMs =

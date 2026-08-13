@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
-import { Heatmap, HourHistogram } from "@/components/charts";
+import { EnergyByHourChart, Heatmap, HourHistogram, TempoHistogram } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
@@ -76,6 +76,16 @@ function Patterns() {
           <Panel title="Daily clock" description="Total plays by hour of day">
             <HourHistogram data={data.hours} />
           </Panel>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Tempo distribution" description="Plays grouped into 10 BPM bands">
+              <TempoHistogram data={data.tempoDistribution} />
+            </Panel>
+            <Panel title="Energy through the day" description="Average track energy by hour">
+              <EnergyByHourChart data={data.energyByHour} />
+            </Panel>
+          </div>
+
 
           <Panel title="Genre breakdown" description="Play count and listening time per genre">
             {data.topGenres.length ? (

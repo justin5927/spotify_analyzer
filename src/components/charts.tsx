@@ -216,3 +216,106 @@ export function GenreBars({
     </ul>
   );
 }
+
+export function TempoHistogram({ data }: { data: { bucket: number; plays: number }[] }) {
+  if (!data.length) return <EmptyState title="No tempo data yet" hint="Tempo fills in as tracks are looked up and analyzed." />;
+  const peak = Math.max(...data.map((row) => row.plays), 0);
+
+  return (
+    <ResponsiveContainer width="100%" height={220}>
+      <BarChart data={data} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
+        <XAxis
+          dataKey="bucket"
+          tickFormatter={(value: number) => `${value}`}
+          tickLine={false}
+          axisLine={false}
+          {...AXIS}
+        />
+        <YAxis tickLine={false} axisLine={false} width={48} {...AXIS} />
+        <Tooltip
+          cursor={{ fill: "var(--color-elevated)" }}
+          content={({ active, payload }) => {
+            const point = payload?.[0]?.payload as { bucket: number; plays: number } | undefined;
+            if (!active || !point) return null;
+            return (
+              <TooltipShell
+                label={`${point.bucket}–${point.bucket + 9} BPM`}
+                rows={[["Plays", formatNumber(point.plays)]]}
+              />
+            );
+          }}
+        />
+        <Bar dataKey="plays" radius={[3, 3, 0, 0]}>
+          {data.map((row) => (
+            <Cell
+              key={row.bucket}
+              fill="var(--color-chart-2)"
+              fillOpacity={peak ? 0.3 + (row.plays / peak) * 0.7 : 0.3}
+            />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function EnergyByHourChart({
+  data,
+}: {
+  data: { hour: number; avgEnergy: number | null; avgTempo: number | null }[];
+}) {
+  const filled = Array.from({ length: 24 }, (_, hour) => {
+    const row = data.find((item) => item.hour === hour);
+    return { hour, avgEnergy: row?.avgEnergy ?? 0, avgTempo: row?.avgTempo ?? null };
+  });
+  if (!data.length) return <EmptyState title="No energy readings yet" hint="Energy comes from preview analysis in your browser." />;
+
+  return (
+    <ResponsiveContainer width="100%" height={220}>
+      <AreaChart data={filled} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+        <defs>
+          <linearGradient id="energyFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-chart-3)" stopOpacity={0.45} />
+            <stop offset="100%" stopColor="var(--color-chart-3)" stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
+        <XAxis
+          dataKey="hour"
+          tickFormatter={formatHour}
+          tickLine={false}
+          axisLine={false}
+          interval={2}
+          {...AXIS}
+        />
+        <YAxis tickLine={false} axisLine={false} width={48} domain={[0, 1]} {...AXIS} />
+        <Tooltip
+          cursor={{ stroke: "var(--color-border)" }}
+          content={({ active, payload }) => {
+            const point = payload?.[0]?.payload as
+              | { hour: number; avgEnergy: number; avgTempo: number | null }
+              | undefined;
+            if (!active || !point) return null;
+            return (
+              <TooltipShell
+                label={formatHour(point.hour)}
+                rows={[
+                  ["Energy", point.avgEnergy.toFixed(2)],
+                  ["Tempo", point.avgTempo ? `${point.avgTempo} BPM` : "—"],
+                ]}
+              />
+            );
+          }}
+        />
+        <Area
+          type="monotone"
+          dataKey="avgEnergy"
+          stroke="var(--color-chart-3)"
+          strokeWidth={2}
+          fill="url(#energyFill)"
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}

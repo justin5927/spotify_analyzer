@@ -67,7 +67,12 @@ export async function getDeveloperToken(): Promise<string> {
   return token;
 }
 
-export type AppleSong = { isrc: string; appleId: string; genreNames: string[] };
+export type AppleSong = {
+  isrc: string;
+  appleId: string;
+  genreNames: string[];
+  previewUrl: string | null;
+};
 
 /** Looks up up to 25 ISRCs in one catalog request. */
 export async function lookupByIsrc(isrcs: string[]): Promise<Map<string, AppleSong>> {
@@ -83,7 +88,14 @@ export async function lookupByIsrc(isrcs: string[]): Promise<Map<string, AppleSo
   }
 
   const body = (await response.json()) as {
-    data?: Array<{ id: string; attributes?: { isrc?: string; genreNames?: string[] } }>;
+    data?: Array<{
+      id: string;
+      attributes?: {
+        isrc?: string;
+        genreNames?: string[];
+        previews?: Array<{ url?: string }>;
+      };
+    }>;
   };
 
   for (const song of body.data ?? []) {
@@ -93,10 +105,12 @@ export async function lookupByIsrc(isrcs: string[]): Promise<Map<string, AppleSo
       isrc,
       appleId: song.id,
       genreNames: (song.attributes?.genreNames ?? []).filter((g) => g.toLowerCase() !== "music"),
+      previewUrl: song.attributes?.previews?.[0]?.url ?? null,
     });
   }
   return results;
 }
+
 
 export type AppleSearchResult = {
   appleId: string;
@@ -107,7 +121,9 @@ export type AppleSearchResult = {
   artworkUrl: string | null;
   durationMs: number | null;
   genreNames: string[];
+  previewUrl: string | null;
 };
+
 
 /** Finds one song in Apple's catalog by track + artist name. */
 export async function searchSong(
@@ -135,6 +151,7 @@ export async function searchSong(
             albumName?: string;
             durationInMillis?: number;
             genreNames?: string[];
+            previews?: Array<{ url?: string }>;
             artwork?: { url?: string; width?: number; height?: number };
           };
         }>;
@@ -156,5 +173,7 @@ export async function searchSong(
     artworkUrl: artwork,
     durationMs: attributes.durationInMillis ?? null,
     genreNames: (attributes.genreNames ?? []).filter((g) => g.toLowerCase() !== "music"),
+    previewUrl: attributes.previews?.[0]?.url ?? null,
   };
 }
+

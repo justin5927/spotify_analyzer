@@ -256,45 +256,69 @@ export type Database = {
       }
       track_enrichment: {
         Row: {
+          analysis_attempts: number
+          analysis_source: string | null
+          analysis_status: string
           apple_genre_names: string[]
           apple_song_id: string | null
           apple_status: string
           attempts: number
           created_at: string
+          danceability: number | null
+          energy: number | null
           isrc: string
           last_error: string | null
+          loudness: number | null
           song_key: string | null
+          spectral_centroid: number | null
           tempo: number | null
+          tempo_confidence: number | null
           tempo_source: string | null
           tempo_status: string
           time_signature: string | null
           updated_at: string
         }
         Insert: {
+          analysis_attempts?: number
+          analysis_source?: string | null
+          analysis_status?: string
           apple_genre_names?: string[]
           apple_song_id?: string | null
           apple_status?: string
           attempts?: number
           created_at?: string
+          danceability?: number | null
+          energy?: number | null
           isrc: string
           last_error?: string | null
+          loudness?: number | null
           song_key?: string | null
+          spectral_centroid?: number | null
           tempo?: number | null
+          tempo_confidence?: number | null
           tempo_source?: string | null
           tempo_status?: string
           time_signature?: string | null
           updated_at?: string
         }
         Update: {
+          analysis_attempts?: number
+          analysis_source?: string | null
+          analysis_status?: string
           apple_genre_names?: string[]
           apple_song_id?: string | null
           apple_status?: string
           attempts?: number
           created_at?: string
+          danceability?: number | null
+          energy?: number | null
           isrc?: string
           last_error?: string | null
+          loudness?: number | null
           song_key?: string | null
+          spectral_centroid?: number | null
           tempo?: number | null
+          tempo_confidence?: number | null
           tempo_source?: string | null
           tempo_status?: string
           time_signature?: string | null
@@ -314,6 +338,8 @@ export type Database = {
           metadata_attempts: number
           metadata_status: string
           name: string
+          preview_status: string
+          preview_url: string | null
           spotify_uri: string | null
           track_id: string
           updated_at: string
@@ -329,6 +355,8 @@ export type Database = {
           metadata_attempts?: number
           metadata_status?: string
           name: string
+          preview_status?: string
+          preview_url?: string | null
           spotify_uri?: string | null
           track_id: string
           updated_at?: string
@@ -344,6 +372,8 @@ export type Database = {
           metadata_attempts?: number
           metadata_status?: string
           name?: string
+          preview_status?: string
+          preview_url?: string | null
           spotify_uri?: string | null
           track_id?: string
           updated_at?: string
@@ -376,6 +406,15 @@ export type Database = {
         Args: { p_from: string; p_to: string; p_tz?: string }
         Returns: {
           dow: number
+          hour: number
+          plays: number
+        }[]
+      }
+      stats_energy_by_hour: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: {
+          avg_energy: number
+          avg_tempo: number
           hour: number
           plays: number
         }[]
@@ -413,6 +452,14 @@ export type Database = {
           tracks_with_isrc: number
         }[]
       }
+      stats_tempo_distribution: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          bucket: number
+          plays: number
+          tracks: number
+        }[]
+      }
       stats_timeline: {
         Args: { p_bucket?: string; p_from: string; p_to: string }
         Returns: {
@@ -446,9 +493,12 @@ export type Database = {
         Returns: {
           album_image_url: string
           artist_name: string
+          energy: number
           ms_played: number
           name: string
           plays: number
+          song_key: string
+          tempo: number
           track_id: string
         }[]
       }
@@ -457,19 +507,25 @@ export type Database = {
         Returns: {
           album_image_url: string
           album_name: string
+          analysis_source: string
           apple_genres: string[]
           apple_status: string
           artist_id: string
           artist_name: string
+          danceability: number
           duration_ms: number
+          energy: number
           first_play: string
           genres: string[]
           isrc: string
           last_play: string
+          loudness: number
           name: string
           song_key: string
           sources: string[]
+          spectral_centroid: number
           tempo: number
+          tempo_confidence: number
           tempo_source: string
           tempo_status: string
           time_signature: string
