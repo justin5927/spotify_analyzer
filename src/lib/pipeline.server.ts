@@ -597,3 +597,129 @@ export async function runEnrichmentBatch() {
   return { metadata, apple, tempo: 0, errors };
 }
 
+
+// ─────────────────── 4. Background audio features (lane 1) ───────────────────
+
+const PREVIEW_BATCH = 25;
+const TEMPO_BATCH = 8;
+
+/** Captures Apple preview clip URLs so the browser lane has something to analyze. */
+async function fetchPreviewUrls(): Promise<number> {
+  if (!appleConfigured()) return 0;
+  const db = await admin();
+
+  const { data: pending, error } = await db
+    .from("tracks")
+    .select("track_id, isrc")
+    .eq("preview_status", "pending")
+    .not("isrc", "is", null)
+    .limit(PREVIEW_BATCH);
+  if (error) throw new Error(`preview queue query failed: ${error.message}`);
+  if (!pending || pending.length === 0) return 0;
+
+  const isrcs = pending.map((row) => row.isrc as string);
+  const found = await lookupByIsrc(isrcs);
+
+  for (const row of pending) {
+    const match = found.get(row.isrc as string);
+    await db
+      .from("tracks")
+      .update({
+        preview_url: match?.previewUrl ?? null,
+        preview_status: match?.previewUrl ? "resolved" : "unavailable",
+      })
+      .eq("track_id", row.track_id);
+  }
+  return pending.length;
+}
+
+/** Fills tempo, key and loudness-style features from AcousticBrainz. */
+async function fetchAudioFeatures(): Promise<number> {
+  const db = await admin();
+  const { findRecordingId, fetchAcousticBrainz } = await import("./tempo.server");
+
+  const { data: pending, error } = await db
+    .from("track_enrichment")
+    .select("isrc, attempts")
+    .eq("tempo_status", "pending")
+    .lt("attempts", 3)
+    .limit(TEMPO_BATCH);
+  if (error) throw new Error(`tempo queue query failed: ${error.message}`);
+  if (!pending || pending.length === 0) return 0;
+
+  const isrcs = pending.map((row) => row.isrc);
+  const { data: trackRows } = await db
+    .from("tracks")
+    .select("isrc, name, artist_name")
+    .in("isrc", isrcs);
+  const names = new Map((trackRows ?? []).map((row) => [row.isrc as string, row]));
+
+  // MusicBrainz asks for one request per second.
+  const byRecording = new Map<string, string>();
+  for (const row of pending) {
+    const track = names.get(row.isrc);
+    const recordingId = await findRecordingId(row.isrc, track?.name, track?.artist_name).catch(
+      () => null,
+    );
+    if (recordingId) byRecording.set(recordingId, row.isrc);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+  }
+
+  const features =
+    byRecording.size > 0 ? await fetchAcousticBrainz([...byRecording.keys()]) : new Map();
+
+  let resolved = 0;
+  for (const row of pending) {
+    const recordingId = [...byRecording.entries()].find(([, isrc]) => isrc === row.isrc)?.[0];
+    const match = recordingId ? features.get(recordingId) : undefined;
+
+    if (!match || match.tempo === null) {
+      const attempts = (row.attempts ?? 0) + 1;
+      await db
+        .from("track_enrichment")
+        .update({
+          attempts,
+          tempo_status: attempts >= 3 ? "unavailable" : "pending",
+        })
+        .eq("isrc", row.isrc);
+      continue;
+    }
+
+    await db
+      .from("track_enrichment")
+      .update({
+        tempo: match.tempo,
+        tempo_confidence: match.tempoConfidence,
+        song_key: match.songKey,
+        energy: match.energy,
+        loudness: match.loudness,
+        spectral_centroid: match.spectralCentroid,
+        danceability: match.danceability,
+        tempo_status: "resolved",
+        tempo_source: "acousticbrainz",
+        analysis_source: "acousticbrainz",
+        analysis_status: "resolved",
+      })
+      .eq("isrc", row.isrc);
+    resolved += 1;
+  }
+
+  return resolved;
+}
+
+export async function runAudioAnalysisBatch() {
+  const errors: string[] = [];
+  const previews = await fetchPreviewUrls().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[audio] preview step failed", message);
+    errors.push(`previews: ${message}`);
+    return 0;
+  });
+  const features = await fetchAudioFeatures().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[audio] features step failed", message);
+    errors.push(`features: ${message}`);
+    return 0;
+  });
+  return { previews, features, errors };
+}
