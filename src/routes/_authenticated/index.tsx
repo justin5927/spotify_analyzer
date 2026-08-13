@@ -45,6 +45,17 @@ function Overview() {
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
 
+  // Opportunistic lane: quietly measure a few preview clips while the
+  // dashboard is open. Tempo/key keep arriving from the hourly job regardless.
+  const analysis = useAudioAnalysis();
+  const startAnalysis = analysis.run;
+  useEffect(() => {
+    const timer = window.setTimeout(() => void startAnalysis({ limit: 3 }), 4000);
+    return () => window.clearTimeout(timer);
+  }, [startAnalysis]);
+
+
+
   const data = dashboard.data;
   const avgTrackMs =
     data && data.overview.totalPlays > 0 ? data.overview.totalMs / data.overview.totalPlays : 0;
