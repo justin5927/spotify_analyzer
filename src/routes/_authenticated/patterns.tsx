@@ -77,6 +77,16 @@ function Patterns() {
             <HourHistogram data={data.hours} />
           </Panel>
 
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Tempo distribution" description="Plays grouped into 10 BPM bands">
+              <TempoHistogram data={data.tempoDistribution} />
+            </Panel>
+            <Panel title="Energy through the day" description="Average track energy by hour">
+              <EnergyByHourChart data={data.energyByHour} />
+            </Panel>
+          </div>
+
+
           <Panel title="Genre breakdown" description="Play count and listening time per genre">
             {data.topGenres.length ? (
               <div className="scrollbar-slim overflow-x-auto">
