@@ -65,7 +65,7 @@ export const listAnalysisQueue = createServerFn({ method: "POST" })
 /** Stores measurements from the browser lane. */
 export const saveAudioAnalysis = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { result: AnalysisPayload | null; isrc: string; failed?: boolean }) => input)
+  .validator((input: { result: AnalysisPayload | null; isrc: string; failed?: boolean }) => input)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
