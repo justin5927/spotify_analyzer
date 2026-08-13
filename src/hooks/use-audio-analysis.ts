@@ -64,7 +64,9 @@ export function useAudioAnalysis() {
 
       try {
         const queue = await fetchQueue({
-          data: { limit: Math.min(options.limit ?? 5, 10), isrc: options.isrc },
+          data: options.isrc
+            ? { limit: 1, isrc: options.isrc }
+            : { limit: Math.min(options.limit ?? 5, 10) },
         });
         if (queue.length === 0) {
           setStatus("Nothing left to analyze right now.");
