@@ -56,14 +56,16 @@ export function useAudioAnalysis() {
   );
 
   const run = useCallback(
-    async (limit = 5) => {
+    async (options: { limit?: number; isrc?: string } = {}) => {
       if (running) return;
       cancelled.current = false;
       setRunning(true);
       setStatus("Looking for tracks to analyze…");
 
       try {
-        const queue = await fetchQueue({ data: { limit: Math.min(limit, 10) } });
+        const queue = await fetchQueue({
+          data: { limit: Math.min(options.limit ?? 5, 10), isrc: options.isrc },
+        });
         if (queue.length === 0) {
           setStatus("Nothing left to analyze right now.");
           return;
