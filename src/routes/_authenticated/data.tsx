@@ -293,12 +293,21 @@ function DataPage() {
         }
       >
         {audioCoverage.data ? (
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <Metric label="Tracks tracked" value={formatNumber(audioCoverage.data.total)} />
-            <Metric label="Previews found" value={formatNumber(audioCoverage.data.previews)} />
-            <Metric label="Tempo known" value={formatNumber(audioCoverage.data.tempoKnown)} />
-            <Metric label="Analyzed here" value={formatNumber(audioCoverage.data.analyzed)} />
-          </dl>
+          <>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+              <Metric label="Tracks tracked" value={formatNumber(audioCoverage.data.total)} />
+              <Metric label="Previews found" value={formatNumber(audioCoverage.data.previews)} />
+              <Metric label="Tempo known" value={formatNumber(audioCoverage.data.tempoKnown)} />
+              <Metric label="Tempo queued" value={formatNumber(audioCoverage.data.tempoQueued)} />
+              <Metric label="Analyzed here" value={formatNumber(audioCoverage.data.analyzed)} />
+            </dl>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Tempo known for {formatNumber(audioCoverage.data.tempoKnown)} of{" "}
+              {formatNumber(audioCoverage.data.total)} tracks ·{" "}
+              {formatNumber(audioCoverage.data.tempoQueued)} still queued. The background lookup
+              runs every 5 minutes.
+            </p>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">Loading…</p>
         )}

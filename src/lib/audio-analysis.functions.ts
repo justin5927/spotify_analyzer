@@ -131,6 +131,11 @@ export const getAudioCoverage = createServerFn({ method: "POST" })
       .from("track_enrichment")
       .select("isrc", { count: "exact", head: true })
       .eq("analysis_status", "resolved");
+    const tempoQueued = await supabase
+      .from("track_enrichment")
+      .select("isrc", { count: "exact", head: true })
+      .eq("tempo_status", "pending")
+      .lt("attempts", 3);
     const previews = await supabase
       .from("tracks")
       .select("track_id", { count: "exact", head: true })
@@ -139,6 +144,7 @@ export const getAudioCoverage = createServerFn({ method: "POST" })
     return {
       total: total.count ?? 0,
       tempoKnown: tempoKnown.count ?? 0,
+      tempoQueued: tempoQueued.count ?? 0,
       analyzed: analyzed.count ?? 0,
       previews: previews.count ?? 0,
     };

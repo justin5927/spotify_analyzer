@@ -51,6 +51,31 @@ export async function findRecordingId(
   return body?.recordings?.[0]?.id ?? null;
 }
 
+/**
+ * Resolves many ISRCs at once with a single MusicBrainz search request, so the
+ * 1 req/s rate limit covers a whole chunk instead of a single track.
+ */
+export async function findRecordingIdsBulk(isrcs: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const clean = isrcs.filter((value): value is string => Boolean(value));
+  if (clean.length === 0) return out;
+
+  const query = clean.map((isrc) => `isrc:${isrc}`).join(" OR ");
+  const body = (await mbFetch(
+    `/recording?query=${encodeURIComponent(query)}&limit=100&fmt=json`,
+  )) as {
+    recordings?: Array<{ id?: string; isrcs?: string[] }>;
+  } | null;
+
+  for (const recording of body?.recordings ?? []) {
+    if (!recording.id) continue;
+    for (const isrc of recording.isrcs ?? []) {
+      if (clean.includes(isrc) && !out.has(isrc)) out.set(isrc, recording.id);
+    }
+  }
+  return out;
+}
+
 type LowLevel = {
   rhythm?: { bpm?: number; beats_count?: number; danceability?: number; bpm_histogram_first_peak_weight?: { mean?: number } };
   tonal?: { key_key?: string; key_scale?: string; key_strength?: number };
