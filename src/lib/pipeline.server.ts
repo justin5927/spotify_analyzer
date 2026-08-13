@@ -645,7 +645,7 @@ async function fetchPreviewUrls(): Promise<number> {
 /** Fills tempo, key and loudness-style features from AcousticBrainz. */
 async function fetchAudioFeatures(): Promise<number> {
   const db = await admin();
-  const { findRecordingId, fetchAcousticBrainz } = await import("./tempo.server");
+  const { findRecordingIdsBulk, fetchAcousticBrainz } = await import("./tempo.server");
 
   const { data: pending, error } = await db
     .from("track_enrichment")
@@ -656,67 +656,70 @@ async function fetchAudioFeatures(): Promise<number> {
   if (error) throw new Error(`tempo queue query failed: ${error.message}`);
   if (!pending || pending.length === 0) return 0;
 
-  const isrcs = pending.map((row) => row.isrc);
-  const { data: trackRows } = await db
-    .from("tracks")
-    .select("isrc, name, artist_name")
-    .in("isrc", isrcs);
-  const names = new Map((trackRows ?? []).map((row) => [row.isrc as string, row]));
-
-  // MusicBrainz asks for one request per second.
-  const byRecording = new Map<string, string>();
-  for (const row of pending) {
-    const track = names.get(row.isrc);
-    const recordingId = await findRecordingId(row.isrc, track?.name, track?.artist_name).catch(
-      () => null,
+  // One MusicBrainz search per chunk of ISRCs instead of one per track, so the
+  // 1 req/s rate limit covers ~50 tracks at a time.
+  const isrcToRecording = new Map<string, string>();
+  const chunks = chunk(
+    pending.map((row) => row.isrc),
+    MB_QUERY_CHUNK,
+  );
+  for (let index = 0; index < chunks.length; index += 1) {
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
+    const found = await findRecordingIdsBulk(chunks[index]!).catch(
+      () => new Map<string, string>(),
     );
-    if (recordingId) byRecording.set(recordingId, row.isrc);
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    for (const [isrc, recordingId] of found) isrcToRecording.set(isrc, recordingId);
   }
 
   const features = new Map<string, Awaited<ReturnType<typeof fetchAcousticBrainz>> extends Map<string, infer V> ? V : never>();
-  for (const group of chunk([...byRecording.keys()], LOOKUP_CHUNK)) {
-    const partial = await fetchAcousticBrainz(group);
+  for (const group of chunk([...new Set(isrcToRecording.values())], LOOKUP_CHUNK)) {
+    const partial = await fetchAcousticBrainz(group).catch(
+      () => new Map<string, (typeof features) extends Map<string, infer V> ? V : never>(),
+    );
     for (const [key, value] of partial) features.set(key, value);
   }
 
-  let resolved = 0;
+  const resolvedRows: Array<Record<string, unknown>> = [];
+  const missedRows: Array<Record<string, unknown>> = [];
+
   for (const row of pending) {
-    const recordingId = [...byRecording.entries()].find(([, isrc]) => isrc === row.isrc)?.[0];
+    const recordingId = isrcToRecording.get(row.isrc);
     const match = recordingId ? features.get(recordingId) : undefined;
 
     if (!match || match.tempo === null) {
       const attempts = (row.attempts ?? 0) + 1;
-      await db
-        .from("track_enrichment")
-        .update({
-          attempts,
-          tempo_status: attempts >= 3 ? "unavailable" : "pending",
-        })
-        .eq("isrc", row.isrc);
+      missedRows.push({
+        isrc: row.isrc,
+        attempts,
+        tempo_status: attempts >= 3 ? "unavailable" : "pending",
+      });
       continue;
     }
 
-    await db
-      .from("track_enrichment")
-      .update({
-        tempo: match.tempo,
-        tempo_confidence: match.tempoConfidence,
-        song_key: match.songKey,
-        energy: match.energy,
-        loudness: match.loudness,
-        spectral_centroid: match.spectralCentroid,
-        danceability: match.danceability,
-        tempo_status: "resolved",
-        tempo_source: "acousticbrainz",
-        analysis_source: "acousticbrainz",
-        analysis_status: "resolved",
-      })
-      .eq("isrc", row.isrc);
-    resolved += 1;
+    resolvedRows.push({
+      isrc: row.isrc,
+      tempo: match.tempo,
+      tempo_confidence: match.tempoConfidence,
+      song_key: match.songKey,
+      energy: match.energy,
+      loudness: match.loudness,
+      spectral_centroid: match.spectralCentroid,
+      danceability: match.danceability,
+      tempo_status: "resolved",
+      tempo_source: "acousticbrainz",
+      analysis_source: "acousticbrainz",
+      analysis_status: "resolved",
+    });
   }
 
-  return resolved;
+  for (const group of chunk(resolvedRows, 200)) {
+    await db.from("track_enrichment").upsert(group as never, { onConflict: "isrc" });
+  }
+  for (const group of chunk(missedRows, 200)) {
+    await db.from("track_enrichment").upsert(group as never, { onConflict: "isrc" });
+  }
+
+  return resolvedRows.length;
 }
 
 export async function runAudioAnalysisBatch() {
