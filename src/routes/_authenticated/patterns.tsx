@@ -6,9 +6,11 @@ import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
 import { EnergyByHourChart, Heatmap, HourHistogram, TempoHistogram } from "@/components/charts";
+import { FeatureByDow, FeatureTimeline, KeyDistribution } from "@/components/feature-charts";
+import { getFeatureReports } from "@/lib/explore.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";
-import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
+import { browserTimezone, formatBucketLabel, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatListeningTime, formatNumber } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/patterns")({
@@ -40,6 +42,12 @@ function Patterns() {
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
   });
   const data = dashboard.data;
+
+  const features = useQuery({
+    queryKey: ["feature-reports", range, timezone, "tempo"],
+    queryFn: () => getFeatureReports({ data: { ...resolved, timezone, metric: "tempo" } }),
+  });
+  const featureData = features.data;
 
   const busiest = useMemo(() => {
     if (!data?.heatmap.length) return null;
@@ -86,6 +94,21 @@ function Patterns() {
             </Panel>
           </div>
 
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Tempo drift over time" description="Average tempo and energy of what you played">
+              <FeatureTimeline
+                data={featureData?.featureTimeline ?? []}
+                formatLabel={(iso) => formatBucketLabel(iso, resolved.bucket)}
+              />
+            </Panel>
+            <Panel title="Tempo by day of week" description="Average BPM per weekday">
+              <FeatureByDow data={featureData?.byDow ?? []} />
+            </Panel>
+          </div>
+
+          <Panel title="Musical keys" description="Plays per key, ordered around the circle of fifths">
+            <KeyDistribution data={featureData?.keyDistribution ?? []} />
+          </Panel>
 
           <Panel title="Genre breakdown" description="Play count and listening time per genre">
             {data.topGenres.length ? (

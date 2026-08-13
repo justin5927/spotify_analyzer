@@ -600,8 +600,13 @@ export async function runEnrichmentBatch() {
 
 // ─────────────────── 4. Background audio features (lane 1) ───────────────────
 
-const PREVIEW_BATCH = 25;
-const TEMPO_BATCH = 8;
+const PREVIEW_BATCH = 100;
+const TEMPO_BATCH = 20;
+/** Apple and AcousticBrainz both cap bulk lookups at 25 ids per request. */
+const LOOKUP_CHUNK = 25;
+
+
+
 
 /** Captures Apple preview clip URLs so the browser lane has something to analyze. */
 async function fetchPreviewUrls(): Promise<number> {
@@ -618,7 +623,11 @@ async function fetchPreviewUrls(): Promise<number> {
   if (!pending || pending.length === 0) return 0;
 
   const isrcs = pending.map((row) => row.isrc as string);
-  const found = await lookupByIsrc(isrcs);
+  const found = new Map<string, Awaited<ReturnType<typeof lookupByIsrc>> extends Map<string, infer V> ? V : never>();
+  for (const group of chunk(isrcs, LOOKUP_CHUNK)) {
+    const partial = await lookupByIsrc(group);
+    for (const [key, value] of partial) found.set(key, value);
+  }
 
   for (const row of pending) {
     const match = found.get(row.isrc as string);
@@ -665,8 +674,11 @@ async function fetchAudioFeatures(): Promise<number> {
     await new Promise((resolve) => setTimeout(resolve, 1100));
   }
 
-  const features =
-    byRecording.size > 0 ? await fetchAcousticBrainz([...byRecording.keys()]) : new Map();
+  const features = new Map<string, Awaited<ReturnType<typeof fetchAcousticBrainz>> extends Map<string, infer V> ? V : never>();
+  for (const group of chunk([...byRecording.keys()], LOOKUP_CHUNK)) {
+    const partial = await fetchAcousticBrainz(group);
+    for (const [key, value] of partial) features.set(key, value);
+  }
 
   let resolved = 0;
   for (const row of pending) {
