@@ -605,13 +605,8 @@ const TEMPO_BATCH = 20;
 /** Apple and AcousticBrainz both cap bulk lookups at 25 ids per request. */
 const LOOKUP_CHUNK = 25;
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    out.push(items.slice(index, index + size));
-  }
-  return out;
-}
+
+
 
 /** Captures Apple preview clip URLs so the browser lane has something to analyze. */
 async function fetchPreviewUrls(): Promise<number> {
