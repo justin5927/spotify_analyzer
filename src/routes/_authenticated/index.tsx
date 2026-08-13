@@ -49,7 +49,10 @@ function Overview() {
   // dashboard is open. Tempo/key keep arriving from the hourly job regardless.
   const analysis = useAudioAnalysis();
   const startAnalysis = analysis.run;
+  const startedAnalysis = useRef(false);
   useEffect(() => {
+    if (startedAnalysis.current) return;
+    startedAnalysis.current = true;
     const timer = window.setTimeout(() => void startAnalysis({ limit: 3 }), 4000);
     return () => window.clearTimeout(timer);
   }, [startAnalysis]);
