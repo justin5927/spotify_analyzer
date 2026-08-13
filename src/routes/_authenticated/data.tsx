@@ -19,6 +19,8 @@ import {
   runPipelineStep,
 } from "@/lib/imports.functions";
 import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
+import { getAudioCoverage } from "@/lib/audio-analysis.functions";
+import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 
 
