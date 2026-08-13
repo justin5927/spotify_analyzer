@@ -72,10 +72,11 @@ export const deleteImportJob = createServerFn({ method: "POST" })
 /** Manual "run now" triggers so the user never has to wait for the next cron tick. */
 export const runPipelineStep = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(z.object({ step: z.enum(["poll", "import", "enrich"]) }))
+  .validator(z.object({ step: z.enum(["poll", "import", "enrich", "audio"]) }))
   .handler(async ({ data, context }) => {
     const pipeline = await import("@/lib/pipeline.server");
     if (data.step === "poll") return { result: await pipeline.pollRecentlyPlayed(context.userId) };
     if (data.step === "import") return { result: await pipeline.processImportBatch() };
+    if (data.step === "audio") return { result: await pipeline.runAudioAnalysisBatch() };
     return { result: await pipeline.runEnrichmentBatch() };
   });
