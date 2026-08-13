@@ -600,8 +600,8 @@ export async function runEnrichmentBatch() {
 
 // ─────────────────── 4. Background audio features (lane 1) ───────────────────
 
-const PREVIEW_BATCH = 25;
-const TEMPO_BATCH = 8;
+const PREVIEW_BATCH = 120;
+const TEMPO_BATCH = 40;
 
 /** Captures Apple preview clip URLs so the browser lane has something to analyze. */
 async function fetchPreviewUrls(): Promise<number> {
