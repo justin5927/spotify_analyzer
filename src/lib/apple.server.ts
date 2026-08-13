@@ -121,7 +121,9 @@ export type AppleSearchResult = {
   artworkUrl: string | null;
   durationMs: number | null;
   genreNames: string[];
+  previewUrl: string | null;
 };
+
 
 /** Finds one song in Apple's catalog by track + artist name. */
 export async function searchSong(
