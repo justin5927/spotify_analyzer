@@ -93,6 +93,9 @@ function Library() {
                           <span className="block truncate text-sm font-medium">{track.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {track.artistName}
+                            {track.tempo ? ` · ${Math.round(track.tempo)} BPM` : ""}
+                            {track.songKey ? ` · ${track.songKey}` : ""}
+                            {track.energy !== null ? ` · energy ${track.energy.toFixed(2)}` : ""}
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
