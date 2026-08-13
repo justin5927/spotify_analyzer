@@ -84,7 +84,9 @@ export function useAudioAnalysis() {
             const mono = new Float32Array(buffer.length);
             for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
               const data = buffer.getChannelData(channel);
-              for (let i = 0; i < data.length; i += 1) mono[i] += data[i]! / buffer.numberOfChannels;
+              for (let i = 0; i < data.length; i += 1) {
+                mono[i] = (mono[i] ?? 0) + (data[i] ?? 0) / buffer.numberOfChannels;
+              }
             }
 
             const result = await analyzeSamples(mono, buffer.sampleRate);
