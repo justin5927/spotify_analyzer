@@ -601,7 +601,9 @@ export async function runEnrichmentBatch() {
 // ─────────────────── 4. Background audio features (lane 1) ───────────────────
 
 const PREVIEW_BATCH = 100;
-const TEMPO_BATCH = 20;
+const TEMPO_BATCH = 300;
+/** MusicBrainz search fits many ISRCs in one query; keeps us inside 1 req/s. */
+const MB_QUERY_CHUNK = 50;
 /** Apple and AcousticBrainz both cap bulk lookups at 25 ids per request. */
 const LOOKUP_CHUNK = 25;
 
