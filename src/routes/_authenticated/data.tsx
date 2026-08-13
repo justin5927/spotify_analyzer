@@ -66,6 +66,13 @@ function DataPage() {
     refetchInterval: 15000,
   });
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
+  const audioCoverage = useQuery({
+    queryKey: ["audio-coverage"],
+    queryFn: () => getAudioCoverage(),
+    refetchInterval: 30000,
+  });
+  const analysis = useAudioAnalysis();
+
 
 
   const disconnect = useMutation({
