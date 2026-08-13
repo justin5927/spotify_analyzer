@@ -113,13 +113,7 @@ export const getAudioCoverage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
-    const count = async (build: (q: ReturnType<typeof supabase.from>) => unknown) => {
-      const query = build(supabase.from("track_enrichment")) as {
-        count: number | null;
-      };
-      return query.count ?? 0;
-    };
-    void count;
+
 
     const total = await supabase
       .from("track_enrichment")
