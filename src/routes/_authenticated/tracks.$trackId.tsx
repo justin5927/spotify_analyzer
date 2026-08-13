@@ -37,6 +37,9 @@ function TrackDetail() {
     queryKey: ["track", trackId],
     queryFn: () => getTrackDetail({ data: { trackId } }),
   });
+  const analysis = useAudioAnalysis();
+
+
 
   return (
     <AppShell>
