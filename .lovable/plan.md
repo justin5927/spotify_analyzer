@@ -1,35 +1,43 @@
-# Audio analysis from Apple Music preview clips (Essentia)
+# Tempo and audio stats that fill in without the app open
 
-Yes — Essentia works here, with one constraint: it has to run in the browser, not the backend. Essentia.js is a WebAssembly build and needs decoded audio samples; the backend runtime has no audio decoder, while the browser's audio engine decodes Apple's 30-second AAC previews natively. So the app fetches the preview, decodes it, runs Essentia on the samples, and saves only the resulting numbers.
+The honest constraint first: Essentia needs decoded audio samples, and the backend runtime has no audio decoder built in. So "analyze previews with Essentia" only runs where a browser is open. To get results that keep arriving while you're away, the work has to come from a source that doesn't require decoding audio on our side.
 
-## What gets extracted
+The plan uses two lanes.
 
-Per track, from the 30s preview:
+## Lane 1 (primary, fully background): metadata lookup
 
-- Tempo (BPM) plus a confidence value — Essentia `RhythmExtractor2013`
-- Musical key and scale (e.g. F# minor) with strength — `KeyExtractor`
-- Energy and loudness — integrated loudness and dynamic range
-- Brightness (spectral centroid) and beat regularity, used as a danceability-style vibe score
+An hourly job — same style as the polling job already running — walks the unanalyzed tracks and fills in:
 
-Honest caveats: a preview is a 30s excerpt, so metrics describe that section, not the whole song. Tempo can land on half or double the true value on sparse or rubato music; confidence values are stored so low-confidence results can be flagged in the UI rather than shown as fact.
+- Tempo (BPM)
+- Musical key and mode
+- A time signature where the source has one
 
-## How it runs
+Source: GetSongBPM (its API key is already configured on this project), matched by track + artist name, with Apple Music's catalog data used to disambiguate. Coverage is good on mainstream catalog, thinner on obscure or very new releases; tracks that miss are marked unavailable after a few attempts so the queue drains instead of looping.
 
-1. **Preview URLs** — Apple's catalog responses already include preview links; the enrichment step starts saving them alongside artwork and ISRC. Tracks without a preview are marked unavailable and skipped.
-2. **Background trickle** — while the dashboard is open, a browser worker picks up a few unanalyzed tracks at a time, analyzes them off the main thread, and saves results. Progress is visible on the Data page ("312 of 1,204 tracks analyzed") with pause/resume.
-3. **Manual analyze** — a button on a track's detail page analyzes that one track immediately, and a "Analyze now" control on the Data page runs a larger foreground batch.
+This lane needs nothing open, costs nothing per track, and is where tempo and key actually come from day to day.
+
+## Lane 2 (opportunistic): Essentia on previews
+
+Energy, loudness, brightness, and the beat-regularity/danceability proxy have no metadata source — they can only be measured from audio. When the dashboard is open, a browser worker analyzes a few preview clips at a time with Essentia and saves the numbers. It also fills tempo/key for tracks Lane 1 couldn't match, with the analysis source recorded so you can tell measured values from looked-up ones.
+
+If you'd rather skip this lane entirely, the dashboard still gets tempo and key from Lane 1 — you'd just lose the energy/loudness/brightness metrics.
+
+## Worth knowing
+
+A third option exists — running Essentia plus an audio decoder as WebAssembly inside the hourly backend job, which would make everything background. It's plausible but not safe to promise: the backend has hard limits on bundle size and per-request CPU, and decoding plus analyzing 30s of audio is expensive. I'd build lanes 1 and 2 first, then spike this separately and, if it holds up, move lane 2's work into the hourly job with no UI changes.
 
 ## Where it shows up
 
-- **Track detail**: tempo, key, energy, loudness, brightness, each with a confidence indicator and a note that it is measured from the preview.
-- **Patterns**: tempo distribution histogram, average tempo over time, energy-by-hour (does listening get more energetic at night), and a key distribution.
-- **Library**: sortable tempo and energy columns, plus filters (e.g. tracks above 120 BPM).
+- **Track detail**: tempo, key, and (when analyzed) energy, loudness, brightness — each labeled with its source and confidence.
+- **Patterns**: tempo distribution, average tempo over time, energy by hour, key distribution.
+- **Library**: sortable tempo/energy columns and filters (e.g. above 120 BPM).
+- **Data page**: a coverage line — "tempo known for 812 of 1,204 tracks" — with a manual "run now" button.
 
 ## Technical notes
 
-- Add `essentia.js` and run it inside a dedicated Web Worker; the module is browser-only and must never enter the server render graph (dynamic import from the worker only).
-- Preview fetch happens client-side; if Apple's CDN rejects cross-origin reads, a small backend proxy route streams the clip instead. This gets verified early since it decides the shape of step 2.
-- Schema: extend `track_enrichment` (already has `tempo`, `song_key`, `time_signature`) with confidence, energy, loudness, spectral centroid, danceability proxy, analysis status/attempts, and analysis source; add `preview_url` and preview status to `tracks`.
-- Writes go through a new authenticated server function that validates the payload and upserts by ISRC — the browser never writes to the catalog tables directly.
-- Files touched: `src/lib/apple.server.ts` (capture preview URLs), `src/lib/pipeline.server.ts` (store them), new `src/lib/audio-analysis.functions.ts` + worker module, `src/routes/_authenticated/data.tsx`, `tracks.$trackId.tsx`, `patterns.tsx`, `library.tsx`, and one migration.
-- Cost: zero external API spend; analysis is CPU on the user's machine, roughly 1-2s per track.
+- Migration: extend `track_enrichment` with tempo confidence, energy, loudness, spectral centroid, danceability proxy, `analysis_source`, and analysis status/attempts; add `preview_url` + preview status to `tracks`.
+- New backend route `src/routes/api/public/hooks/analyze-audio.ts` plus a `runTempoBatch()` step in `src/lib/pipeline.server.ts`; a new `src/lib/tempo.server.ts` for the GetSongBPM client (rate-limited, batched, attempt-capped).
+- Schedule it hourly with pg_cron against the same endpoint pattern as the existing hooks.
+- Lane 2: `essentia.js` loaded only inside a dedicated Web Worker (browser-only, never in the server render graph); results saved through a new authenticated server function that validates the payload and upserts by ISRC.
+- Apple preview URLs get captured in `src/lib/apple.server.ts` during the existing enrichment pass; if Apple's CDN blocks cross-origin reads, a small backend proxy route streams the clip.
+- UI files touched: `data.tsx`, `tracks.$trackId.tsx`, `patterns.tsx`, `library.tsx`.
