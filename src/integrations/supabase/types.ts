@@ -256,45 +256,69 @@ export type Database = {
       }
       track_enrichment: {
         Row: {
+          analysis_attempts: number
+          analysis_source: string | null
+          analysis_status: string
           apple_genre_names: string[]
           apple_song_id: string | null
           apple_status: string
           attempts: number
           created_at: string
+          danceability: number | null
+          energy: number | null
           isrc: string
           last_error: string | null
+          loudness: number | null
           song_key: string | null
+          spectral_centroid: number | null
           tempo: number | null
+          tempo_confidence: number | null
           tempo_source: string | null
           tempo_status: string
           time_signature: string | null
           updated_at: string
         }
         Insert: {
+          analysis_attempts?: number
+          analysis_source?: string | null
+          analysis_status?: string
           apple_genre_names?: string[]
           apple_song_id?: string | null
           apple_status?: string
           attempts?: number
           created_at?: string
+          danceability?: number | null
+          energy?: number | null
           isrc: string
           last_error?: string | null
+          loudness?: number | null
           song_key?: string | null
+          spectral_centroid?: number | null
           tempo?: number | null
+          tempo_confidence?: number | null
           tempo_source?: string | null
           tempo_status?: string
           time_signature?: string | null
           updated_at?: string
         }
         Update: {
+          analysis_attempts?: number
+          analysis_source?: string | null
+          analysis_status?: string
           apple_genre_names?: string[]
           apple_song_id?: string | null
           apple_status?: string
           attempts?: number
           created_at?: string
+          danceability?: number | null
+          energy?: number | null
           isrc?: string
           last_error?: string | null
+          loudness?: number | null
           song_key?: string | null
+          spectral_centroid?: number | null
           tempo?: number | null
+          tempo_confidence?: number | null
           tempo_source?: string | null
           tempo_status?: string
           time_signature?: string | null
@@ -314,6 +338,8 @@ export type Database = {
           metadata_attempts: number
           metadata_status: string
           name: string
+          preview_status: string
+          preview_url: string | null
           spotify_uri: string | null
           track_id: string
           updated_at: string
@@ -329,6 +355,8 @@ export type Database = {
           metadata_attempts?: number
           metadata_status?: string
           name: string
+          preview_status?: string
+          preview_url?: string | null
           spotify_uri?: string | null
           track_id: string
           updated_at?: string
@@ -344,6 +372,8 @@ export type Database = {
           metadata_attempts?: number
           metadata_status?: string
           name?: string
+          preview_status?: string
+          preview_url?: string | null
           spotify_uri?: string | null
           track_id?: string
           updated_at?: string
