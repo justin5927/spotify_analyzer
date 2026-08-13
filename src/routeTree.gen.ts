@@ -16,6 +16,7 @@ import { Route as AuthenticatedDataRouteImport } from './routes/_authenticated/d
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPatternsRouteImport } from './routes/_authenticated/patterns'
 import { Route as AuthenticatedTracksTrackIdRouteImport } from './routes/_authenticated/tracks.$trackId'
+import { Route as ApiPublicPreviewAudioRouteImport } from './routes/api/public/preview-audio'
 import { Route as ApiPublicHooksAnalyzeAudioRouteImport } from './routes/api/public/hooks/analyze-audio'
 import { Route as ApiPublicHooksEnrichTracksRouteImport } from './routes/api/public/hooks/enrich-tracks'
 import { Route as ApiPublicHooksPollSpotifyRouteImport } from './routes/api/public/hooks/poll-spotify'
@@ -56,6 +57,11 @@ const AuthenticatedTracksTrackIdRoute =
     path: '/tracks/$trackId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicPreviewAudioRoute = ApiPublicPreviewAudioRouteImport.update({
+  id: '/api/public/preview-audio',
+  path: '/api/public/preview-audio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksAnalyzeAudioRoute =
   ApiPublicHooksAnalyzeAudioRouteImport.update({
     id: '/api/public/hooks/analyze-audio',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
+  '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/patterns': typeof AuthenticatedPatternsRoute
   '/': typeof AuthenticatedIndexRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
+  '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/_authenticated/patterns': typeof AuthenticatedPatternsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
+  '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
   '/api/public/hooks/enrich-tracks': typeof ApiPublicHooksEnrichTracksRoute
   '/api/public/hooks/poll-spotify': typeof ApiPublicHooksPollSpotifyRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/patterns'
     | '/tracks/$trackId'
+    | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/patterns'
     | '/'
     | '/tracks/$trackId'
+    | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/_authenticated/patterns'
     | '/_authenticated/'
     | '/_authenticated/tracks/$trackId'
+    | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
     | '/api/public/hooks/enrich-tracks'
     | '/api/public/hooks/poll-spotify'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicPreviewAudioRoute: typeof ApiPublicPreviewAudioRoute
   ApiPublicHooksAnalyzeAudioRoute: typeof ApiPublicHooksAnalyzeAudioRoute
   ApiPublicHooksEnrichTracksRoute: typeof ApiPublicHooksEnrichTracksRoute
   ApiPublicHooksPollSpotifyRoute: typeof ApiPublicHooksPollSpotifyRoute
@@ -219,6 +232,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTracksTrackIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/preview-audio': {
+      id: '/api/public/preview-audio'
+      path: '/api/public/preview-audio'
+      fullPath: '/api/public/preview-audio'
+      preLoaderRoute: typeof ApiPublicPreviewAudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/analyze-audio': {
       id: '/api/public/hooks/analyze-audio'
       path: '/api/public/hooks/analyze-audio'
@@ -272,6 +292,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicPreviewAudioRoute: ApiPublicPreviewAudioRoute,
   ApiPublicHooksAnalyzeAudioRoute: ApiPublicHooksAnalyzeAudioRoute,
   ApiPublicHooksEnrichTracksRoute: ApiPublicHooksEnrichTracksRoute,
   ApiPublicHooksPollSpotifyRoute: ApiPublicHooksPollSpotifyRoute,
