@@ -151,6 +151,7 @@ export async function searchSong(
             albumName?: string;
             durationInMillis?: number;
             genreNames?: string[];
+            previews?: Array<{ url?: string }>;
             artwork?: { url?: string; width?: number; height?: number };
           };
         }>;
@@ -172,5 +173,7 @@ export async function searchSong(
     artworkUrl: artwork,
     durationMs: attributes.durationInMillis ?? null,
     genreNames: (attributes.genreNames ?? []).filter((g) => g.toLowerCase() !== "music"),
+    previewUrl: attributes.previews?.[0]?.url ?? null,
   };
 }
+
