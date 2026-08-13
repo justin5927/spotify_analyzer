@@ -86,7 +86,8 @@ function DataPage() {
   });
 
   const runStep = useMutation({
-    mutationFn: (step: "poll" | "import" | "enrich") => runPipelineStep({ data: { step } }),
+    mutationFn: (step: "poll" | "import" | "enrich" | "audio") =>
+      runPipelineStep({ data: { step } }),
     onSuccess: () => {
       toast.success("Pipeline run finished");
       void queryClient.invalidateQueries();
