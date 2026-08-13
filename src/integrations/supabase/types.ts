@@ -410,6 +410,15 @@ export type Database = {
           plays: number
         }[]
       }
+      stats_energy_by_hour: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: {
+          avg_energy: number
+          avg_tempo: number
+          hour: number
+          plays: number
+        }[]
+      }
       stats_hour_histogram: {
         Args: { p_from: string; p_to: string; p_tz?: string }
         Returns: {
@@ -441,6 +450,14 @@ export type Database = {
           tempo_unavailable: number
           total_tracks: number
           tracks_with_isrc: number
+        }[]
+      }
+      stats_tempo_distribution: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          bucket: number
+          plays: number
+          tracks: number
         }[]
       }
       stats_timeline: {
@@ -476,9 +493,12 @@ export type Database = {
         Returns: {
           album_image_url: string
           artist_name: string
+          energy: number
           ms_played: number
           name: string
           plays: number
+          song_key: string
+          tempo: number
           track_id: string
         }[]
       }
@@ -487,19 +507,25 @@ export type Database = {
         Returns: {
           album_image_url: string
           album_name: string
+          analysis_source: string
           apple_genres: string[]
           apple_status: string
           artist_id: string
           artist_name: string
+          danceability: number
           duration_ms: number
+          energy: number
           first_play: string
           genres: string[]
           isrc: string
           last_play: string
+          loudness: number
           name: string
           song_key: string
           sources: string[]
+          spectral_centroid: number
           tempo: number
+          tempo_confidence: number
           tempo_source: string
           tempo_status: string
           time_signature: string
