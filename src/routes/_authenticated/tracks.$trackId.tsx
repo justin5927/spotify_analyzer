@@ -6,8 +6,10 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel, StatCard } from "@/components/panel";
 import { TimelineChart } from "@/components/charts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTrackDetail } from "@/lib/stats.functions";
+import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { formatClock, formatDateTime, formatListeningTime, formatNumber } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/tracks/$trackId")({
