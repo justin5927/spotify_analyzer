@@ -392,6 +392,18 @@ export type Database = {
           merged: number
         }[]
       }
+      stats_audio_coverage: {
+        Args: never
+        Returns: {
+          analyzed: number
+          no_source: number
+          previews: number
+          queued_from_preview: number
+          tempo_known: number
+          tempo_queued: number
+          total: number
+        }[]
+      }
       stats_coverage: {
         Args: never
         Returns: {
