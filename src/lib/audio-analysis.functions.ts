@@ -113,39 +113,23 @@ export const saveAudioAnalysis = createServerFn({ method: "POST" })
     return { saved: true };
   });
 
-/** Headline coverage numbers for the Data page. */
+/**
+ * Headline coverage numbers for the Data page. A recording counts as "queued"
+ * when either lane can still fill its tempo: the background lookup, or a
+ * browser measurement of its preview clip.
+ */
 export const getAudioCoverage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabase } = context;
-
-
-    const total = await supabase
-      .from("track_enrichment")
-      .select("isrc", { count: "exact", head: true });
-    const tempoKnown = await supabase
-      .from("track_enrichment")
-      .select("isrc", { count: "exact", head: true })
-      .eq("tempo_status", "resolved");
-    const analyzed = await supabase
-      .from("track_enrichment")
-      .select("isrc", { count: "exact", head: true })
-      .eq("analysis_status", "resolved");
-    const tempoQueued = await supabase
-      .from("track_enrichment")
-      .select("isrc", { count: "exact", head: true })
-      .eq("tempo_status", "pending")
-      .lt("attempts", 3);
-    const previews = await supabase
-      .from("tracks")
-      .select("track_id", { count: "exact", head: true })
-      .eq("preview_status", "resolved");
+    const { data } = await context.supabase.rpc("stats_audio_coverage").maybeSingle();
 
     return {
-      total: total.count ?? 0,
-      tempoKnown: tempoKnown.count ?? 0,
-      tempoQueued: tempoQueued.count ?? 0,
-      analyzed: analyzed.count ?? 0,
-      previews: previews.count ?? 0,
+      total: data?.total ?? 0,
+      previews: data?.previews ?? 0,
+      tempoKnown: data?.tempo_known ?? 0,
+      tempoQueued: data?.tempo_queued ?? 0,
+      queuedFromPreview: data?.queued_from_preview ?? 0,
+      analyzed: data?.analyzed ?? 0,
+      noSource: data?.no_source ?? 0,
     };
   });
