@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -84,13 +84,19 @@ function Explore() {
   const reports = useQuery({
     queryKey: ["feature-reports", range, timezone, metric],
     queryFn: () => getFeatureReports({ data: { ...resolved, timezone, metric } }),
+    placeholderData: keepPreviousData,
   });
 
   const explorer = useQuery({
     queryKey: ["feature-explorer", range, timezone, metric, group],
     queryFn: () =>
       getFeatureExplorer({ data: { ...resolved, timezone, metric, group, limit: 20 } }),
+    placeholderData: keepPreviousData,
   });
+
+  // Lifetime spans years of plays, so these reports can take several seconds.
+  const busy = reports.isFetching || explorer.isFetching;
+
 
   // Keep chipping away at preview analysis while this page is open.
   const analysis = useAudioAnalysis();
@@ -206,10 +212,45 @@ function Explore() {
         ))}
       </div>
 
-      {reports.isPending || !data ? (
-        <Skeleton className="mt-6 h-[600px] rounded-xl" />
-      ) : (
+      {busy && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Crunching {range === "lifetime" ? "your full history" : "this range"}…
+        </p>
+      )}
+
+      {reports.isError ? (
+        <Panel className="mt-5" title="Couldn't load these reports">
+          <p className="text-sm text-muted-foreground">
+            {(reports.error as Error).message}
+          </p>
+          <button
+            type="button"
+            onClick={() => void reports.refetch()}
+            className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+          >
+            Try again
+          </button>
+        </Panel>
+      ) : reports.isPending || !data ? (
         <div className="mt-5 space-y-4">
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Skeleton className="h-[320px] rounded-xl" />
+            <Skeleton className="h-[320px] rounded-xl" />
+          </div>
+          <Skeleton className="h-[340px] rounded-xl" />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Skeleton className="h-[300px] rounded-xl" />
+            <Skeleton className="h-[300px] rounded-xl" />
+          </div>
+        </div>
+      ) : (
+
+        <div
+          className={
+            "mt-5 space-y-4 transition-opacity " + (busy ? "pointer-events-none opacity-60" : "")
+          }
+        >
+
           <div className="grid gap-4 xl:grid-cols-2">
             <Panel
               title={`${def.label} by genre`}

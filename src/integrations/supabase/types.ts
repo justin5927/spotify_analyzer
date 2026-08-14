@@ -431,6 +431,16 @@ export type Database = {
           plays: number
         }[]
       }
+      stats_explore_bundle: {
+        Args: {
+          p_bucket?: string
+          p_from: string
+          p_metric?: string
+          p_to: string
+          p_tz?: string
+        }
+        Returns: Json
+      }
       stats_feature_breakdown: {
         Args: {
           p_from: string
