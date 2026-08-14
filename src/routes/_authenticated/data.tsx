@@ -294,18 +294,21 @@ function DataPage() {
       >
         {audioCoverage.data ? (
           <>
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-              <Metric label="Tracks tracked" value={formatNumber(audioCoverage.data.total)} />
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-6">
+              <Metric label="Recordings" value={formatNumber(audioCoverage.data.total)} />
               <Metric label="Previews found" value={formatNumber(audioCoverage.data.previews)} />
               <Metric label="Tempo known" value={formatNumber(audioCoverage.data.tempoKnown)} />
               <Metric label="Tempo queued" value={formatNumber(audioCoverage.data.tempoQueued)} />
               <Metric label="Analyzed here" value={formatNumber(audioCoverage.data.analyzed)} />
+              <Metric label="No source" value={formatNumber(audioCoverage.data.noSource)} />
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
               Tempo known for {formatNumber(audioCoverage.data.tempoKnown)} of{" "}
-              {formatNumber(audioCoverage.data.total)} tracks ·{" "}
-              {formatNumber(audioCoverage.data.tempoQueued)} still queued. The background lookup
-              runs every 5 minutes.
+              {formatNumber(audioCoverage.data.total)} recordings ·{" "}
+              {formatNumber(audioCoverage.data.tempoQueued)} still queued (
+              {formatNumber(audioCoverage.data.queuedFromPreview)} of them from preview clips). The
+              background lookup runs every 5 minutes; recordings with no preview and no lookup
+              result are out of reach for now.
             </p>
           </>
         ) : (
