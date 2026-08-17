@@ -2,13 +2,30 @@
    Receives decoded mono samples, returns audio features. */
 /* global importScripts, EssentiaWASM, Essentia */
 
+// The shipped Essentia build is the DOM ("web") build: it reads
+// document.currentScript / document.title to locate its .wasm file. Workers have
+// no document, so shim the few properties it touches before loading it.
+if (typeof self.document === "undefined") {
+  self.document = {
+    currentScript: { src: self.location.href },
+    title: "",
+  };
+}
+
 importScripts("/essentia/essentia-wasm.web.js", "/essentia/essentia.js-core.js");
 
 let essentiaPromise = null;
 
 function getEssentia() {
   if (!essentiaPromise) {
-    essentiaPromise = EssentiaWASM().then((wasm) => new Essentia(wasm));
+    essentiaPromise = EssentiaWASM({
+      locateFile: (file) => `/essentia/${file}`,
+    })
+      .then((wasm) => new Essentia(wasm))
+      .catch((error) => {
+        essentiaPromise = null;
+        throw error;
+      });
   }
   return essentiaPromise;
 }
@@ -21,8 +38,21 @@ function rms(samples) {
 
 self.onmessage = async (event) => {
   const { id, samples, sampleRate } = event.data;
+
+  let essentia;
   try {
-    const essentia = await getEssentia();
+    essentia = await getEssentia();
+  } catch (error) {
+    self.postMessage({
+      id,
+      ok: false,
+      fatal: true,
+      error: `Essentia failed to start: ${String(error && error.message ? error.message : error)}`,
+    });
+    return;
+  }
+
+  try {
     const signal = essentia.arrayToVector(samples);
 
     let tempo = null;

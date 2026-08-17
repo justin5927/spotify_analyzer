@@ -8,6 +8,9 @@ import {
 
 type WorkerResult = Omit<AnalysisPayload, "isrc">;
 
+/** Worker could not start at all — every track would fail, so stop the batch. */
+class AnalyzerInitError extends Error {}
+
 /**
  * Lane 2: measures Apple preview clips with Essentia while the dashboard is
  * open. Decoding needs the browser audio engine, so this can only run here —
@@ -47,6 +50,8 @@ export function useAudioAnalysis() {
           if (event.data?.id !== id) return;
           worker.removeEventListener("message", onMessage);
           if (event.data.ok) resolve(event.data.result as WorkerResult);
+          else if (event.data.fatal)
+            reject(new AnalyzerInitError(event.data.error ?? "analyzer failed to start"));
           else reject(new Error(event.data.error ?? "analysis failed"));
         };
         worker.addEventListener("message", onMessage);
@@ -109,6 +114,15 @@ export function useAudioAnalysis() {
             await save({ data: { isrc: item.isrc, result: { isrc: item.isrc, ...result } } });
             setAnalyzed((count) => count + 1);
           } catch (error) {
+            // A broken analyzer would burn a retry on every queued track, so
+            // stop the batch instead of marking them failed.
+            if (error instanceof AnalyzerInitError) {
+              workerRef.current?.terminate();
+              workerRef.current = null;
+              await audioContext.close();
+              setStatus(error.message);
+              return;
+            }
             console.warn("[analysis] failed", item.name, error);
             await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(() => {});
           }
