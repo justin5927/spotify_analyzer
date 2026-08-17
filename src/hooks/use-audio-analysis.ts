@@ -114,6 +114,15 @@ export function useAudioAnalysis() {
             await save({ data: { isrc: item.isrc, result: { isrc: item.isrc, ...result } } });
             setAnalyzed((count) => count + 1);
           } catch (error) {
+            // A broken analyzer would burn a retry on every queued track, so
+            // stop the batch instead of marking them failed.
+            if (error instanceof AnalyzerInitError) {
+              workerRef.current?.terminate();
+              workerRef.current = null;
+              await audioContext.close();
+              setStatus(error.message);
+              return;
+            }
             console.warn("[analysis] failed", item.name, error);
             await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(() => {});
           }
