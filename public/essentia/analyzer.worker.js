@@ -38,8 +38,21 @@ function rms(samples) {
 
 self.onmessage = async (event) => {
   const { id, samples, sampleRate } = event.data;
+
+  let essentia;
   try {
-    const essentia = await getEssentia();
+    essentia = await getEssentia();
+  } catch (error) {
+    self.postMessage({
+      id,
+      ok: false,
+      fatal: true,
+      error: `Essentia failed to start: ${String(error && error.message ? error.message : error)}`,
+    });
+    return;
+  }
+
+  try {
     const signal = essentia.arrayToVector(samples);
 
     let tempo = null;
