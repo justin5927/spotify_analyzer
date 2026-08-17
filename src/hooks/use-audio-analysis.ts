@@ -50,6 +50,8 @@ export function useAudioAnalysis() {
           if (event.data?.id !== id) return;
           worker.removeEventListener("message", onMessage);
           if (event.data.ok) resolve(event.data.result as WorkerResult);
+          else if (event.data.fatal)
+            reject(new AnalyzerInitError(event.data.error ?? "analyzer failed to start"));
           else reject(new Error(event.data.error ?? "analysis failed"));
         };
         worker.addEventListener("message", onMessage);
