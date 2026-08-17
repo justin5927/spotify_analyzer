@@ -8,6 +8,9 @@ import {
 
 type WorkerResult = Omit<AnalysisPayload, "isrc">;
 
+/** Worker could not start at all — every track would fail, so stop the batch. */
+class AnalyzerInitError extends Error {}
+
 /**
  * Lane 2: measures Apple preview clips with Essentia while the dashboard is
  * open. Decoding needs the browser audio engine, so this can only run here —
