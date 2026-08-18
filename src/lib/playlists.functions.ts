@@ -44,50 +44,6 @@ export type PlaylistAnalysis = {
   unavailable?: string | null;
 };
 
-const EMPTY_STATS: PlaylistMetricStats = {
-  measured: 0,
-  avg: null,
-  median: null,
-  min: null,
-  max: null,
-};
-
-function unavailablePlaylist(id: string, reason: string): PlaylistAnalysis {
-  return {
-    id,
-    name: "Unavailable playlist",
-    image: null,
-    totalTracks: 0,
-    withIsrc: 0,
-    measuredTempo: 0,
-    measuredEnergy: 0,
-    tempo: EMPTY_STATS,
-    energy: EMPTY_STATS,
-    danceability: EMPTY_STATS,
-    loudness: EMPTY_STATS,
-    brightness: EMPTY_STATS,
-    tempoHistogram: [],
-    keys: [],
-    topArtists: [],
-    extremes: { fastest: null, slowest: null },
-    unavailable: reason,
-  };
-}
-
-function stats(values: number[]): PlaylistMetricStats {
-  if (values.length === 0) return { measured: 0, avg: null, median: null, min: null, max: null };
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return {
-    measured: sorted.length,
-    avg: values.reduce((sum, value) => sum + value, 0) / values.length,
-    median:
-      sorted.length % 2 === 0 ? ((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!,
-    min: sorted[0]!,
-    max: sorted[sorted.length - 1]!,
-  };
-}
-
 export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
@@ -111,18 +67,16 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
 
     const out: PlaylistSummary[] = [];
     for (let offset = 0; offset < 300; offset += 50) {
+      const { playlistTrackTotal } = await import("@/lib/playlists.server");
       let page: {
-        items?: Array<{
-          id?: string;
-          name?: string;
-          images?: Array<{ url?: string }>;
-          owner?: { id?: string; display_name?: string };
-          tracks?: { total?: number };
-        }>;
+        items?: Array<import("@/lib/playlists.server").SpotifyPlaylistSummaryItem>;
         next?: string | null;
       };
       try {
-        page = (await spotifyRequest(`/me/playlists?limit=50&offset=${offset}`, token)) as typeof page;
+        page = (await spotifyRequest(
+          `/me/playlists?limit=50&offset=${offset}`,
+          token,
+        )) as typeof page;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         // Tokens minted before the playlist scopes were added come back 403.
@@ -136,7 +90,7 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
           name: item.name ?? "Untitled playlist",
           image: item.images?.[0]?.url ?? null,
           owner: item.owner?.display_name ?? null,
-          tracks: item.tracks?.total ?? 0,
+          tracks: playlistTrackTotal(item),
           isOwner: Boolean(me && item.owner?.id === me),
         });
       }
@@ -155,6 +109,8 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
+    const { metricStats, playlistEntryTrack, unavailablePlaylist } =
+      await import("@/lib/playlists.server");
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
@@ -183,23 +139,14 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
 
         for (let offset = 0; offset < 2000; offset += 100) {
           const page = (await spotifyRequest(
-            `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
+            `/playlists/${playlistId}/items?limit=100&offset=${offset}&fields=next,items(item(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
             token,
           )) as {
             next?: string | null;
-            items?: Array<{
-              track?: {
-                id?: string | null;
-                name?: string;
-                duration_ms?: number;
-                external_ids?: { isrc?: string };
-                artists?: Array<{ id?: string; name?: string }>;
-                album?: { name?: string; images?: Array<{ url?: string }> };
-              } | null;
-            }>;
+            items?: Array<import("@/lib/playlists.server").SpotifyPlaylistEntry>;
           };
           for (const item of page.items ?? []) {
-            const track = item?.track;
+            const track = playlistEntryTrack(item);
             if (!track?.id) continue;
             rows.push({
               trackId: track.id,
@@ -227,7 +174,6 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         }
         throw error;
       }
-
 
       // Keep the catalog fed so the enrichment lanes can fill anything missing.
       if (rows.length) {
@@ -283,7 +229,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
           .map(Number);
 
       const tempos = rows
-        .map((row) => ({ row, tempo: row.isrc ? enrichment.get(row.isrc)?.tempo ?? null : null }))
+        .map((row) => ({ row, tempo: row.isrc ? (enrichment.get(row.isrc)?.tempo ?? null) : null }))
         .filter((entry): entry is { row: Row; tempo: number } => entry.tempo !== null)
         .sort((a, b) => b.tempo - a.tempo);
 
@@ -313,11 +259,11 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         withIsrc: isrcs.length,
         measuredTempo: tempos.length,
         measuredEnergy: pick("energy").length,
-        tempo: stats(pick("tempo")),
-        energy: stats(pick("energy")),
-        danceability: stats(pick("danceability")),
-        loudness: stats(pick("loudness")),
-        brightness: stats(pick("spectral_centroid")),
+        tempo: metricStats(pick("tempo")),
+        energy: metricStats(pick("energy")),
+        danceability: metricStats(pick("danceability")),
+        loudness: metricStats(pick("loudness")),
+        brightness: metricStats(pick("spectral_centroid")),
         tempoHistogram: [...buckets.entries()]
           .map(([bucket, tracks]) => ({ bucket, tracks }))
           .sort((a, b) => a.bucket - b.bucket),
