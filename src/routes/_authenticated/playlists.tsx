@@ -107,11 +107,7 @@ function Playlists() {
 
         <Panel
           title="Your Spotify playlists"
-          description={
-            playlists.data
-              ? `${formatNumber(playlists.data.length)} playlists · ${selected.length}/${MAX_SELECTED} selected`
-              : undefined
-          }
+          description={`${formatNumber(playlists.data?.length ?? 0)} playlists · ${selected.length}/${MAX_SELECTED} selected`}
           action={
             <div className="flex items-center gap-2">
               {selected.length > 0 && (
