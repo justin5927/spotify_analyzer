@@ -16,6 +16,7 @@ import { Route as AuthenticatedDataRouteImport } from './routes/_authenticated/d
 import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated/explore'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPatternsRouteImport } from './routes/_authenticated/patterns'
+import { Route as AuthenticatedPlaylistsRouteImport } from './routes/_authenticated/playlists'
 import { Route as AuthenticatedTracksTrackIdRouteImport } from './routes/_authenticated/tracks.$trackId'
 import { Route as ApiPublicPreviewAudioRouteImport } from './routes/api/public/preview-audio'
 import { Route as ApiPublicHooksAnalyzeAudioRouteImport } from './routes/api/public/hooks/analyze-audio'
@@ -55,6 +56,11 @@ const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
 const AuthenticatedPatternsRoute = AuthenticatedPatternsRouteImport.update({
   id: '/patterns',
   path: '/patterns',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPlaylistsRoute = AuthenticatedPlaylistsRouteImport.update({
+  id: '/playlists',
+  path: '/playlists',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTracksTrackIdRoute =
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AuthenticatedExploreRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
+  '/playlists': typeof AuthenticatedPlaylistsRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/explore': typeof AuthenticatedExploreRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
+  '/playlists': typeof AuthenticatedPlaylistsRoute
   '/': typeof AuthenticatedIndexRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/_authenticated/explore': typeof AuthenticatedExploreRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/patterns': typeof AuthenticatedPatternsRoute
+  '/_authenticated/playlists': typeof AuthenticatedPlaylistsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/library'
     | '/patterns'
+    | '/playlists'
     | '/tracks/$trackId'
     | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/library'
     | '/patterns'
+    | '/playlists'
     | '/'
     | '/tracks/$trackId'
     | '/api/public/preview-audio'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/_authenticated/explore'
     | '/_authenticated/library'
     | '/_authenticated/patterns'
+    | '/_authenticated/playlists'
     | '/_authenticated/'
     | '/_authenticated/tracks/$trackId'
     | '/api/public/preview-audio'
@@ -244,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPatternsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/playlists': {
+      id: '/_authenticated/playlists'
+      path: '/playlists'
+      fullPath: '/playlists'
+      preLoaderRoute: typeof AuthenticatedPlaylistsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tracks/$trackId': {
       id: '/_authenticated/tracks/$trackId'
       path: '/tracks/$trackId'
@@ -294,6 +313,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedPatternsRoute: typeof AuthenticatedPatternsRoute
+  AuthenticatedPlaylistsRoute: typeof AuthenticatedPlaylistsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedTracksTrackIdRoute: typeof AuthenticatedTracksTrackIdRoute
 }
@@ -303,6 +323,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedExploreRoute: AuthenticatedExploreRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedPatternsRoute: AuthenticatedPatternsRoute,
+  AuthenticatedPlaylistsRoute: AuthenticatedPlaylistsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedTracksTrackIdRoute: AuthenticatedTracksTrackIdRoute,
 }

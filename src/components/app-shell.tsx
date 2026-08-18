@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, Disc3, LogOut, Radio, Settings2, Sparkles } from "lucide-react";
+import { Activity, Disc3, ListMusic, LogOut, Radio, Settings2, Sparkles } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/library", label: "Library", icon: Disc3 },
   { to: "/patterns", label: "Patterns", icon: Radio },
   { to: "/explore", label: "Explore", icon: Sparkles },
+  { to: "/playlists", label: "Playlists", icon: ListMusic },
   { to: "/data", label: "Data", icon: Settings2 },
 ] as const;
 
