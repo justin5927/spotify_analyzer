@@ -5,6 +5,8 @@ export const SPOTIFY_SCOPES = [
   "user-top-read",
   "user-read-private",
   "user-read-email",
+  "playlist-read-private",
+  "playlist-read-collaborative",
 ].join(" ");
 
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
