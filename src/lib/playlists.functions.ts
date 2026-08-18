@@ -73,7 +73,10 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
         next?: string | null;
       };
       try {
-        page = (await spotifyRequest(`/me/playlists?limit=50&offset=${offset}`, token)) as typeof page;
+        page = (await spotifyRequest(
+          `/me/playlists?limit=50&offset=${offset}`,
+          token,
+        )) as typeof page;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         // Tokens minted before the playlist scopes were added come back 403.
@@ -106,9 +109,8 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
-    const { metricStats, playlistEntryTrack, unavailablePlaylist } = await import(
-      "@/lib/playlists.server"
-    );
+    const { metricStats, playlistEntryTrack, unavailablePlaylist } =
+      await import("@/lib/playlists.server");
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
@@ -173,7 +175,6 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         throw error;
       }
 
-
       // Keep the catalog fed so the enrichment lanes can fill anything missing.
       if (rows.length) {
         await supabaseAdmin.from("tracks").upsert(
@@ -228,7 +229,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
           .map(Number);
 
       const tempos = rows
-        .map((row) => ({ row, tempo: row.isrc ? enrichment.get(row.isrc)?.tempo ?? null : null }))
+        .map((row) => ({ row, tempo: row.isrc ? (enrichment.get(row.isrc)?.tempo ?? null) : null }))
         .filter((entry): entry is { row: Row; tempo: number } => entry.tempo !== null)
         .sort((a, b) => b.tempo - a.tempo);
 
