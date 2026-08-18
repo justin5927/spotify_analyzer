@@ -111,14 +111,9 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
 
     const out: PlaylistSummary[] = [];
     for (let offset = 0; offset < 300; offset += 50) {
+      const { playlistTrackTotal } = await import("@/lib/playlists.server");
       let page: {
-        items?: Array<{
-          id?: string;
-          name?: string;
-          images?: Array<{ url?: string }>;
-          owner?: { id?: string; display_name?: string };
-          tracks?: { total?: number };
-        }>;
+        items?: Array<import("@/lib/playlists.server").SpotifyPlaylistSummaryItem>;
         next?: string | null;
       };
       try {
@@ -136,7 +131,7 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
           name: item.name ?? "Untitled playlist",
           image: item.images?.[0]?.url ?? null,
           owner: item.owner?.display_name ?? null,
-          tracks: item.tracks?.total ?? 0,
+          tracks: playlistTrackTotal(item),
           isOwner: Boolean(me && item.owner?.id === me),
         });
       }
@@ -155,6 +150,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
+    const { metricStats, playlistEntryTrack } = await import("@/lib/playlists.server");
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
@@ -183,23 +179,14 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
 
         for (let offset = 0; offset < 2000; offset += 100) {
           const page = (await spotifyRequest(
-            `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
+            `/playlists/${playlistId}/items?limit=100&offset=${offset}&fields=next,items(item(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)),track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
             token,
           )) as {
             next?: string | null;
-            items?: Array<{
-              track?: {
-                id?: string | null;
-                name?: string;
-                duration_ms?: number;
-                external_ids?: { isrc?: string };
-                artists?: Array<{ id?: string; name?: string }>;
-                album?: { name?: string; images?: Array<{ url?: string }> };
-              } | null;
-            }>;
+            items?: Array<import("@/lib/playlists.server").SpotifyPlaylistEntry>;
           };
           for (const item of page.items ?? []) {
-            const track = item?.track;
+            const track = playlistEntryTrack(item);
             if (!track?.id) continue;
             rows.push({
               trackId: track.id,
@@ -313,11 +300,11 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         withIsrc: isrcs.length,
         measuredTempo: tempos.length,
         measuredEnergy: pick("energy").length,
-        tempo: stats(pick("tempo")),
-        energy: stats(pick("energy")),
-        danceability: stats(pick("danceability")),
-        loudness: stats(pick("loudness")),
-        brightness: stats(pick("spectral_centroid")),
+        tempo: metricStats(pick("tempo")),
+        energy: metricStats(pick("energy")),
+        danceability: metricStats(pick("danceability")),
+        loudness: metricStats(pick("loudness")),
+        brightness: metricStats(pick("spectral_centroid")),
         tempoHistogram: [...buckets.entries()]
           .map(([bucket, tracks]) => ({ bucket, tracks }))
           .sort((a, b) => a.bucket - b.bucket),
