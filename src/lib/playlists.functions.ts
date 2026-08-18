@@ -40,7 +40,39 @@ export type PlaylistAnalysis = {
     fastest: { name: string; artistName: string | null; tempo: number } | null;
     slowest: { name: string; artistName: string | null; tempo: number } | null;
   };
+  /** Set when Spotify refuses to serve this playlist (algorithmic/editorial or no access). */
+  unavailable?: string | null;
 };
+
+const EMPTY_STATS: PlaylistMetricStats = {
+  measured: 0,
+  avg: null,
+  median: null,
+  min: null,
+  max: null,
+};
+
+function unavailablePlaylist(id: string, reason: string): PlaylistAnalysis {
+  return {
+    id,
+    name: "Unavailable playlist",
+    image: null,
+    totalTracks: 0,
+    withIsrc: 0,
+    measuredTempo: 0,
+    measuredEnergy: 0,
+    tempo: EMPTY_STATS,
+    energy: EMPTY_STATS,
+    danceability: EMPTY_STATS,
+    loudness: EMPTY_STATS,
+    brightness: EMPTY_STATS,
+    tempoHistogram: [],
+    keys: [],
+    topArtists: [],
+    extremes: { fastest: null, slowest: null },
+    unavailable: reason,
+  };
+}
 
 function stats(values: number[]): PlaylistMetricStats {
   if (values.length === 0) return { measured: 0, avg: null, median: null, min: null, max: null };
