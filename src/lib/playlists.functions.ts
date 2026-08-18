@@ -40,7 +40,39 @@ export type PlaylistAnalysis = {
     fastest: { name: string; artistName: string | null; tempo: number } | null;
     slowest: { name: string; artistName: string | null; tempo: number } | null;
   };
+  /** Set when Spotify refuses to serve this playlist (algorithmic/editorial or no access). */
+  unavailable?: string | null;
 };
+
+const EMPTY_STATS: PlaylistMetricStats = {
+  measured: 0,
+  avg: null,
+  median: null,
+  min: null,
+  max: null,
+};
+
+function unavailablePlaylist(id: string, reason: string): PlaylistAnalysis {
+  return {
+    id,
+    name: "Unavailable playlist",
+    image: null,
+    totalTracks: 0,
+    withIsrc: 0,
+    measuredTempo: 0,
+    measuredEnergy: 0,
+    tempo: EMPTY_STATS,
+    energy: EMPTY_STATS,
+    danceability: EMPTY_STATS,
+    loudness: EMPTY_STATS,
+    brightness: EMPTY_STATS,
+    tempoHistogram: [],
+    keys: [],
+    topArtists: [],
+    extremes: { fastest: null, slowest: null },
+    unavailable: reason,
+  };
+}
 
 function stats(values: number[]): PlaylistMetricStats {
   if (values.length === 0) return { measured: 0, avg: null, median: null, min: null, max: null };
@@ -130,11 +162,6 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
     const results: PlaylistAnalysis[] = [];
 
     for (const playlistId of data.playlistIds) {
-      const meta = (await spotifyRequest(`/playlists/${playlistId}?fields=name,images`, token)) as {
-        name?: string;
-        images?: Array<{ url?: string }>;
-      };
-
       type Row = {
         trackId: string;
         name: string;
@@ -146,40 +173,61 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         isrc: string | null;
       };
       const rows: Row[] = [];
+      let meta: { name?: string; images?: Array<{ url?: string }> };
 
-      for (let offset = 0; offset < 2000; offset += 100) {
-        const page = (await spotifyRequest(
-          `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
-          token,
-        )) as {
-          next?: string | null;
-          items?: Array<{
-            track?: {
-              id?: string | null;
-              name?: string;
-              duration_ms?: number;
-              external_ids?: { isrc?: string };
-              artists?: Array<{ id?: string; name?: string }>;
-              album?: { name?: string; images?: Array<{ url?: string }> };
-            } | null;
-          }>;
+      try {
+        meta = (await spotifyRequest(`/playlists/${playlistId}?fields=name,images`, token)) as {
+          name?: string;
+          images?: Array<{ url?: string }>;
         };
-        for (const item of page.items ?? []) {
-          const track = item?.track;
-          if (!track?.id) continue;
-          rows.push({
-            trackId: track.id,
-            name: track.name ?? "Unknown",
-            artistName: track.artists?.[0]?.name ?? null,
-            artistId: track.artists?.[0]?.id ?? null,
-            albumName: track.album?.name ?? null,
-            albumImage: track.album?.images?.[0]?.url ?? null,
-            durationMs: track.duration_ms ?? null,
-            isrc: track.external_ids?.isrc ?? null,
-          });
+
+        for (let offset = 0; offset < 2000; offset += 100) {
+          const page = (await spotifyRequest(
+            `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
+            token,
+          )) as {
+            next?: string | null;
+            items?: Array<{
+              track?: {
+                id?: string | null;
+                name?: string;
+                duration_ms?: number;
+                external_ids?: { isrc?: string };
+                artists?: Array<{ id?: string; name?: string }>;
+                album?: { name?: string; images?: Array<{ url?: string }> };
+              } | null;
+            }>;
+          };
+          for (const item of page.items ?? []) {
+            const track = item?.track;
+            if (!track?.id) continue;
+            rows.push({
+              trackId: track.id,
+              name: track.name ?? "Unknown",
+              artistName: track.artists?.[0]?.name ?? null,
+              artistId: track.artists?.[0]?.id ?? null,
+              albumName: track.album?.name ?? null,
+              albumImage: track.album?.images?.[0]?.url ?? null,
+              durationMs: track.duration_ms ?? null,
+              isrc: track.external_ids?.isrc ?? null,
+            });
+          }
+          if (!page.next) break;
         }
-        if (!page.next) break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("(403)") || message.includes("(404)")) {
+          results.push(
+            unavailablePlaylist(
+              playlistId,
+              "Spotify won't share this playlist's tracks (algorithmic or editorial playlists like Discover Weekly and Release Radar are blocked for apps). Pick a playlist you or another user created.",
+            ),
+          );
+          continue;
+        }
+        throw error;
       }
+
 
       // Keep the catalog fed so the enrichment lanes can fill anything missing.
       if (rows.length) {
