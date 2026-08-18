@@ -137,7 +137,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
 
         for (let offset = 0; offset < 2000; offset += 100) {
           const page = (await spotifyRequest(
-            `/playlists/${playlistId}/items?limit=100&offset=${offset}&fields=next,items(item(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)),track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
+            `/playlists/${playlistId}/items?limit=100&offset=${offset}&fields=next,items(item(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
             token,
           )) as {
             next?: string | null;
