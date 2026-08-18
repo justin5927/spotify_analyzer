@@ -56,13 +56,19 @@ function stats(values: number[]): PlaylistMetricStats {
   };
 }
 
+export type PlaylistListResult = {
+  playlists: PlaylistSummary[];
+  /** True when the stored Spotify token was issued without the playlist scopes. */
+  needsReconnect: boolean;
+};
+
 /** The playlists on the signed-in Spotify account, owned and followed. */
 export const listSpotifyPlaylists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<PlaylistSummary[]> => {
+  .handler(async ({ context }): Promise<PlaylistListResult> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
     const token = await getValidAccessToken(context.userId);
-    if (!token) return [];
+    if (!token) return { playlists: [], needsReconnect: true };
 
     const { data: auth } = await context.supabase
       .from("profiles")
@@ -73,7 +79,7 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
 
     const out: PlaylistSummary[] = [];
     for (let offset = 0; offset < 300; offset += 50) {
-      const page = (await spotifyRequest(`/me/playlists?limit=50&offset=${offset}`, token)) as {
+      let page: {
         items?: Array<{
           id?: string;
           name?: string;
@@ -83,6 +89,14 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
         }>;
         next?: string | null;
       };
+      try {
+        page = (await spotifyRequest(`/me/playlists?limit=50&offset=${offset}`, token)) as typeof page;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        // Tokens minted before the playlist scopes were added come back 403.
+        if (message.includes("(403)")) return { playlists: out, needsReconnect: true };
+        throw error;
+      }
       for (const item of page.items ?? []) {
         if (!item?.id) continue;
         out.push({
@@ -96,7 +110,7 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
       }
       if (!page.next) break;
     }
-    return out;
+    return { playlists: out, needsReconnect: false };
   });
 
 /**
