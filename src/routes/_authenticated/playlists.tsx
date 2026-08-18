@@ -77,7 +77,7 @@ function Playlists() {
   });
 
   const filtered = useMemo(() => {
-    const items = playlists.data ?? [];
+    const items = playlists.data?.playlists ?? [];
     const needle = search.trim().toLowerCase();
     return needle ? items.filter((item) => item.name.toLowerCase().includes(needle)) : items;
   }, [playlists.data, search]);
@@ -107,7 +107,7 @@ function Playlists() {
 
         <Panel
           title="Your Spotify playlists"
-          description={`${formatNumber(playlists.data?.length ?? 0)} playlists · ${selected.length}/${MAX_SELECTED} selected`}
+          description={`${formatNumber(playlists.data?.playlists.length ?? 0)} playlists · ${selected.length}/${MAX_SELECTED} selected`}
           action={
             <div className="flex items-center gap-2">
               {selected.length > 0 && (
@@ -131,6 +131,13 @@ function Playlists() {
             placeholder="Search playlists"
             className="mb-4 max-w-xs"
           />
+
+          {playlists.data?.needsReconnect && (
+            <div className="mb-4 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground">
+              Your Spotify connection was made before playlist access was requested. Sign out and
+              sign back in with Spotify to grant it.
+            </div>
+          )}
 
           {playlists.isLoading ? (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
