@@ -29,6 +29,56 @@ export type PlaylistMetricStats = {
   max: number | null;
 };
 
+export type UnavailablePlaylistAnalysis = {
+  id: string;
+  name: string;
+  image: null;
+  totalTracks: number;
+  withIsrc: number;
+  measuredTempo: number;
+  measuredEnergy: number;
+  tempo: PlaylistMetricStats;
+  energy: PlaylistMetricStats;
+  danceability: PlaylistMetricStats;
+  loudness: PlaylistMetricStats;
+  brightness: PlaylistMetricStats;
+  tempoHistogram: Array<{ bucket: number; tracks: number }>;
+  keys: Array<{ songKey: string; tracks: number }>;
+  topArtists: Array<{ name: string; tracks: number }>;
+  extremes: { fastest: null; slowest: null };
+  unavailable: string;
+};
+
+export function unavailablePlaylist(id: string, reason: string): UnavailablePlaylistAnalysis {
+  const emptyStats = (): PlaylistMetricStats => ({
+    measured: 0,
+    avg: null,
+    median: null,
+    min: null,
+    max: null,
+  });
+
+  return {
+    id,
+    name: "Unavailable playlist",
+    image: null,
+    totalTracks: 0,
+    withIsrc: 0,
+    measuredTempo: 0,
+    measuredEnergy: 0,
+    tempo: emptyStats(),
+    energy: emptyStats(),
+    danceability: emptyStats(),
+    loudness: emptyStats(),
+    brightness: emptyStats(),
+    tempoHistogram: [],
+    keys: [],
+    topArtists: [],
+    extremes: { fastest: null, slowest: null },
+    unavailable: reason,
+  };
+}
+
 export function playlistTrackTotal(item: SpotifyPlaylistSummaryItem): number {
   return item.items?.total ?? item.tracks?.total ?? 0;
 }

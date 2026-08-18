@@ -44,50 +44,6 @@ export type PlaylistAnalysis = {
   unavailable?: string | null;
 };
 
-const EMPTY_STATS: PlaylistMetricStats = {
-  measured: 0,
-  avg: null,
-  median: null,
-  min: null,
-  max: null,
-};
-
-function unavailablePlaylist(id: string, reason: string): PlaylistAnalysis {
-  return {
-    id,
-    name: "Unavailable playlist",
-    image: null,
-    totalTracks: 0,
-    withIsrc: 0,
-    measuredTempo: 0,
-    measuredEnergy: 0,
-    tempo: EMPTY_STATS,
-    energy: EMPTY_STATS,
-    danceability: EMPTY_STATS,
-    loudness: EMPTY_STATS,
-    brightness: EMPTY_STATS,
-    tempoHistogram: [],
-    keys: [],
-    topArtists: [],
-    extremes: { fastest: null, slowest: null },
-    unavailable: reason,
-  };
-}
-
-function stats(values: number[]): PlaylistMetricStats {
-  if (values.length === 0) return { measured: 0, avg: null, median: null, min: null, max: null };
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return {
-    measured: sorted.length,
-    avg: values.reduce((sum, value) => sum + value, 0) / values.length,
-    median:
-      sorted.length % 2 === 0 ? ((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!,
-    min: sorted[0]!,
-    max: sorted[sorted.length - 1]!,
-  };
-}
-
 export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
@@ -150,7 +106,9 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
-    const { metricStats, playlistEntryTrack } = await import("@/lib/playlists.server");
+    const { metricStats, playlistEntryTrack, unavailablePlaylist } = await import(
+      "@/lib/playlists.server"
+    );
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
