@@ -275,9 +275,12 @@ function DataPage() {
             <Button
               size="sm"
               variant="outline"
-              disabled={analysis.running}
               onClick={() => {
-                void analysis.run({ limit: 10 }).then(() => {
+                if (analysis.running) {
+                  analysis.stop();
+                  return;
+                }
+                void analysis.run({ limit: 10, continuous: true }).then(() => {
                   void queryClient.invalidateQueries({ queryKey: ["audio-coverage"] });
                 });
               }}
@@ -287,8 +290,9 @@ function DataPage() {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              Analyze previews
+              {analysis.running ? "Stop analyzing" : "Analyze previews"}
             </Button>
+
           </div>
         }
       >

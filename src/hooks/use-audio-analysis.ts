@@ -4,12 +4,19 @@ import {
   listAnalysisQueue,
   saveAudioAnalysis,
   type AnalysisPayload,
+  type AnalysisQueueItem,
 } from "@/lib/audio-analysis.functions";
 
 type WorkerResult = Omit<AnalysisPayload, "isrc">;
 
 /** Worker could not start at all — every track would fail, so stop the batch. */
 class AnalyzerInitError extends Error {}
+
+/** Network/CDN hiccup: worth retrying, never worth burning a DB attempt on. */
+class TransientError extends Error {}
+
+const MAX_TRIES = 3;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Lane 2: measures Apple preview clips with Essentia while the dashboard is
@@ -19,6 +26,7 @@ class AnalyzerInitError extends Error {}
 export function useAudioAnalysis() {
   const [running, setRunning] = useState(false);
   const [analyzed, setAnalyzed] = useState(0);
+  const [failed, setFailed] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const cancelled = useRef(false);
@@ -60,8 +68,47 @@ export function useAudioAnalysis() {
     [getWorker],
   );
 
+  /** One clip, one attempt. Throws TransientError for retryable problems. */
+  const measureOnce = useCallback(
+    async (item: AnalysisQueueItem, audioContext: AudioContext) => {
+      let response: Response;
+      try {
+        response = await fetch(
+          `/api/public/preview-audio?url=${encodeURIComponent(item.previewUrl)}`,
+        );
+      } catch (error) {
+        throw new TransientError(`preview fetch failed: ${String(error)}`);
+      }
+      // 5xx / 429 are Apple or the proxy hiccuping; 4xx means the clip is gone.
+      if (!response.ok) {
+        if (response.status >= 500 || response.status === 429) {
+          throw new TransientError(`preview fetch ${response.status}`);
+        }
+        throw new Error(`preview fetch ${response.status}`);
+      }
+
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength === 0) throw new TransientError("empty preview response");
+
+      const buffer = await audioContext.decodeAudioData(bytes);
+
+      // Downmix to mono; Essentia works on a single channel.
+      const mono = new Float32Array(buffer.length);
+      for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+        const data = buffer.getChannelData(channel);
+        for (let i = 0; i < data.length; i += 1) {
+          mono[i] = (mono[i] ?? 0) + (data[i] ?? 0) / buffer.numberOfChannels;
+        }
+      }
+
+      const result = await analyzeSamples(mono, buffer.sampleRate);
+      return result;
+    },
+    [analyzeSamples],
+  );
+
   const run = useCallback(
-    async (options: { limit?: number; isrc?: string } = {}) => {
+    async (options: { limit?: number; isrc?: string; continuous?: boolean } = {}) => {
       if (running) return;
 
       // Apple previews are AAC. A browser without that codec can never decode
@@ -78,69 +125,108 @@ export function useAudioAnalysis() {
       setRunning(true);
       setStatus("Looking for tracks to analyze…");
 
+      const audioContext = new AudioContext();
+      // Tracks left pending after in-session retries — don't refetch them in a loop.
+      const deferred = new Set<string>();
+      let done = 0;
+      let errors = 0;
 
       try {
-        const queue = await fetchQueue({
-          data: options.isrc
-            ? { limit: 1, isrc: options.isrc }
-            : { limit: Math.min(options.limit ?? 5, 10) },
-        });
-        if (queue.length === 0) {
-          setStatus("Nothing left to analyze right now.");
-          return;
-        }
-
-        const audioContext = new AudioContext();
-        for (const item of queue) {
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
           if (cancelled.current) break;
-          setStatus(`Analyzing ${item.name}…`);
-          try {
-            const response = await fetch(
-              `/api/public/preview-audio?url=${encodeURIComponent(item.previewUrl)}`,
-            );
-            if (!response.ok) throw new Error(`preview fetch ${response.status}`);
-            const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
 
-            // Downmix to mono; Essentia works on a single channel.
-            const mono = new Float32Array(buffer.length);
-            for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
-              const data = buffer.getChannelData(channel);
-              for (let i = 0; i < data.length; i += 1) {
-                mono[i] = (mono[i] ?? 0) + (data[i] ?? 0) / buffer.numberOfChannels;
+          const queue = await fetchQueue({
+            data: options.isrc
+              ? { limit: 1, isrc: options.isrc }
+              : { limit: Math.min(options.limit ?? 5, 10) },
+          });
+          const batch = queue.filter((item) => !deferred.has(item.isrc));
+          if (batch.length === 0) {
+            setStatus(
+              deferred.size > 0
+                ? `Nothing left we can reach right now (${deferred.size} deferred after retries).`
+                : "Nothing left to analyze right now.",
+            );
+            break;
+          }
+
+          for (const item of batch) {
+            if (cancelled.current) break;
+
+            let saved = false;
+            let lastError: unknown = null;
+
+            for (let attempt = 1; attempt <= MAX_TRIES; attempt += 1) {
+              if (cancelled.current) break;
+              setStatus(
+                attempt === 1
+                  ? `Analyzing ${item.name}…`
+                  : `Retrying ${item.name} (attempt ${attempt}/${MAX_TRIES})…`,
+              );
+              try {
+                const result = await measureOnce(item, audioContext);
+                await save({
+                  data: { isrc: item.isrc, result: { isrc: item.isrc, ...result } },
+                });
+                done += 1;
+                setAnalyzed((count) => count + 1);
+                saved = true;
+                break;
+              } catch (error) {
+                lastError = error;
+                // A broken analyzer would fail every track: stop everything.
+                if (error instanceof AnalyzerInitError) throw error;
+                if (attempt < MAX_TRIES) {
+                  // Exponential backoff with jitter, longer for transient errors.
+                  const base = error instanceof TransientError ? 800 : 300;
+                  await sleep(base * 2 ** (attempt - 1) + Math.random() * 250);
+                }
               }
             }
 
-            const result = await analyzeSamples(mono, buffer.sampleRate);
-            await save({ data: { isrc: item.isrc, result: { isrc: item.isrc, ...result } } });
-            setAnalyzed((count) => count + 1);
-          } catch (error) {
-            // A broken analyzer would burn a retry on every queued track, so
-            // stop the batch instead of marking them failed.
-            if (error instanceof AnalyzerInitError) {
-              workerRef.current?.terminate();
-              workerRef.current = null;
-              await audioContext.close();
-              setStatus(error.message);
-              return;
+            if (saved || cancelled.current) continue;
+
+            console.warn("[analysis] failed", item.name, lastError);
+            if (lastError instanceof TransientError) {
+              // Apple/proxy problem, not a bad clip — leave it pending for later.
+              deferred.add(item.isrc);
+            } else {
+              errors += 1;
+              setFailed((count) => count + 1);
+              await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(
+                () => {},
+              );
             }
-            console.warn("[analysis] failed", item.name, error);
-            await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(() => {});
           }
+
+          if (!options.continuous || options.isrc) break;
         }
-        await audioContext.close();
-        setStatus(cancelled.current ? "Stopped." : "Batch complete.");
+
+        if (cancelled.current) setStatus(`Stopped after ${done} analyzed.`);
+        else if (done || errors)
+          setStatus(
+            `Done — ${done} analyzed, ${errors} unreadable${
+              deferred.size ? `, ${deferred.size} deferred (network)` : ""
+            }.`,
+          );
       } catch (error) {
+        if (error instanceof AnalyzerInitError) {
+          workerRef.current?.terminate();
+          workerRef.current = null;
+        }
         setStatus(error instanceof Error ? error.message : "Analysis failed.");
       } finally {
+        await audioContext.close().catch(() => {});
         setRunning(false);
       }
     },
-    [analyzeSamples, fetchQueue, running, save],
+    [fetchQueue, measureOnce, running, save],
   );
 
   const stop = useCallback(() => {
     cancelled.current = true;
   }, []);
 
-  return { run, stop, running, analyzed, status };
+  return { run, stop, running, analyzed, failed, status };
 }
