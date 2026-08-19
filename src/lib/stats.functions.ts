@@ -56,86 +56,84 @@ export const getDashboard = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    const db = context.supabase;
-    const range = { p_from: data.from, p_to: data.to };
+    // One round trip: the bundle scans the play history once instead of nine
+    // times, which is what made lifetime ranges hit the statement timeout.
+    const { data: bundle, error } = await context.supabase.rpc("stats_dashboard_bundle", {
+      p_from: data.from,
+      p_to: data.to,
+      p_bucket: data.bucket,
+      p_tz: data.timezone,
+    });
 
-    const [overview, topTracks, topArtists, topGenres, hours, heatmap, timeline, tempoDist, energyByHour] =
-      await Promise.all([
-        db.rpc("stats_overview", range),
-        db.rpc("stats_top_tracks", { ...range, p_limit: 20 }),
-        db.rpc("stats_top_artists", { ...range, p_limit: 20 }),
-        db.rpc("stats_top_genres", { ...range, p_limit: 14 }),
-        db.rpc("stats_hour_histogram", { ...range, p_tz: data.timezone }),
-        db.rpc("stats_day_hour_heatmap", { ...range, p_tz: data.timezone }),
-        db.rpc("stats_timeline", { ...range, p_bucket: data.bucket }),
-        db.rpc("stats_tempo_distribution", range),
-        db.rpc("stats_energy_by_hour", { ...range, p_tz: data.timezone }),
-      ]);
+    if (error) throw new Error(`Dashboard failed: ${error.message}`);
 
-    const summary = overview.data?.[0];
+    const payload = (bundle ?? {}) as DashboardPayload;
+    const summary = payload.overview ?? {};
+
     return {
       overview: {
-        totalPlays: Number(summary?.total_plays ?? 0),
-        totalMs: Number(summary?.total_ms ?? 0),
-        uniqueTracks: Number(summary?.unique_tracks ?? 0),
-        uniqueArtists: Number(summary?.unique_artists ?? 0),
-        firstPlay: summary?.first_play ?? null,
-        lastPlay: summary?.last_play ?? null,
+        totalPlays: Number(summary.total_plays ?? 0),
+        totalMs: Number(summary.total_ms ?? 0),
+        uniqueTracks: Number(summary.unique_tracks ?? 0),
+        uniqueArtists: Number(summary.unique_artists ?? 0),
+        firstPlay: summary.first_play ?? null,
+        lastPlay: summary.last_play ?? null,
       },
-      tempoDistribution: (tempoDist.data ?? []).map((row) => ({
+      tempoDistribution: (payload.tempo_distribution ?? []).map((row) => ({
         bucket: Number(row.bucket),
         plays: Number(row.plays),
         tracks: Number(row.tracks),
       })),
-      energyByHour: (energyByHour.data ?? []).map((row) => ({
+      energyByHour: (payload.energy_by_hour ?? []).map((row) => ({
         hour: Number(row.hour),
-        avgTempo: row.avg_tempo === null ? null : Number(row.avg_tempo),
-        avgEnergy: row.avg_energy === null ? null : Number(row.avg_energy),
+        avgTempo: numOrNull(row.avg_tempo),
+        avgEnergy: numOrNull(row.avg_energy),
         plays: Number(row.plays),
       })),
-      topTracks: (topTracks.data ?? []).map((row) => ({
-        trackId: row.track_id,
-        name: row.name,
-        artistName: row.artist_name,
-        image: row.album_image_url,
+      topTracks: (payload.top_tracks ?? []).map((row) => ({
+        trackId: String(row.track_id),
+        name: row.name ?? "Unknown track",
+        artistName: row.artist_name ?? null,
+        image: row.album_image_url ?? null,
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
-        tempo: row.tempo === null ? null : Number(row.tempo),
-        energy: row.energy === null ? null : Number(row.energy),
-        songKey: row.song_key,
+        tempo: numOrNull(row.tempo),
+        energy: numOrNull(row.energy),
+        songKey: row.song_key ?? null,
       })),
 
-      topArtists: (topArtists.data ?? []).map((row) => ({
-        artistId: row.artist_id,
-        name: row.artist_name,
-        image: row.image_url,
+      topArtists: (payload.top_artists ?? []).map((row) => ({
+        artistId: row.artist_id ?? null,
+        name: row.artist_name ?? "Unknown artist",
+        image: row.image_url ?? null,
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
         tracks: Number(row.tracks),
       })),
-      topGenres: (topGenres.data ?? []).map((row) => ({
-        genre: row.genre,
+      topGenres: (payload.top_genres ?? []).map((row) => ({
+        genre: String(row.genre),
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
-        source: row.source,
+        source: row.source ?? null,
       })),
-      hours: (hours.data ?? []).map((row) => ({
-        hour: row.hour,
+      hours: (payload.hours ?? []).map((row) => ({
+        hour: Number(row.hour),
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
       })),
-      heatmap: (heatmap.data ?? []).map((row) => ({
-        dow: row.dow,
-        hour: row.hour,
+      heatmap: (payload.heatmap ?? []).map((row) => ({
+        dow: Number(row.dow),
+        hour: Number(row.hour),
         plays: Number(row.plays),
       })),
-      timeline: (timeline.data ?? []).map((row) => ({
-        bucket: row.bucket,
+      timeline: (payload.timeline ?? []).map((row) => ({
+        bucket: String(row.bucket),
         plays: Number(row.plays),
         msPlayed: Number(row.ms_played),
       })),
     };
   });
+
 
 export const getTrackDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
