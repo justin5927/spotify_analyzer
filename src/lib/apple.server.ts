@@ -177,3 +177,44 @@ export async function searchSong(
   };
 }
 
+export type AppleArtistResult = {
+  appleArtistId: string;
+  name: string;
+  artworkUrl: string | null;
+};
+
+/** Finds one artist in Apple's catalog by name (used for artist portraits). */
+export async function searchArtist(artistName: string): Promise<AppleArtistResult | null> {
+  const token = await getDeveloperToken();
+  const params = new URLSearchParams({ term: artistName, types: "artists", limit: "1" });
+  const response = await fetch(`https://api.music.apple.com/v1/catalog/us/search?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Apple artist search failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  }
+  const body = (await response.json()) as {
+    results?: {
+      artists?: {
+        data?: Array<{
+          id: string;
+          attributes?: { name?: string; artwork?: { url?: string } };
+        }>;
+      };
+    };
+  };
+  const artist = body.results?.artists?.data?.[0];
+  if (!artist) return null;
+  const name = artist.attributes?.name ?? artistName;
+  // Guard against Apple returning a loosely related artist.
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (normalize(name) !== normalize(artistName)) return null;
+  const rawArtwork = artist.attributes?.artwork?.url ?? null;
+  return {
+    appleArtistId: artist.id,
+    name,
+    artworkUrl: rawArtwork ? rawArtwork.replace("{w}", "600").replace("{h}", "600") : null,
+  };
+}
+
+
