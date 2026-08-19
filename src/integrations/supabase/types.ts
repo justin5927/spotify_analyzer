@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      artist_images: {
+        Row: {
+          apple_artist_id: string | null
+          attempts: number
+          created_at: string
+          image_url: string | null
+          last_error: string | null
+          name: string
+          name_key: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          apple_artist_id?: string | null
+          attempts?: number
+          created_at?: string
+          image_url?: string | null
+          last_error?: string | null
+          name: string
+          name_key: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          apple_artist_id?: string | null
+          attempts?: number
+          created_at?: string
+          image_url?: string | null
+          last_error?: string | null
+          name?: string
+          name_key?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       artists: {
         Row: {
           artist_id: string
@@ -385,6 +421,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      artists_needing_artwork: {
+        Args: { p_limit?: number }
+        Returns: {
+          name: string
+          name_key: string
+        }[]
+      }
       ingest_plays: {
         Args: { p_rows: Json; p_user_id: string }
         Returns: {
