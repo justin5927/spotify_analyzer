@@ -414,6 +414,10 @@ export type Database = {
           total_plays: number
         }[]
       }
+      stats_dashboard_bundle: {
+        Args: { p_bucket: string; p_from: string; p_to: string; p_tz: string }
+        Returns: Json
+      }
       stats_day_hour_heatmap: {
         Args: { p_from: string; p_to: string; p_tz?: string }
         Returns: {

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -50,7 +50,10 @@ function Library() {
   const dashboard = useQuery({
     queryKey: ["dashboard", range, timezone],
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
+
   const data = dashboard.data;
 
   return (
@@ -67,7 +70,15 @@ function Library() {
 
       {dashboard.isPending ? (
         <Skeleton className="mt-6 h-[520px] rounded-xl" />
+      ) : dashboard.isError ? (
+        <div className="mt-8">
+          <EmptyState
+            title="Couldn't load this range"
+            hint="The query took too long. Try again, or pick a shorter range."
+          />
+        </div>
       ) : (
+
         <Tabs defaultValue="tracks" className="mt-6">
           <TabsList>
             <TabsTrigger value="tracks">Tracks</TabsTrigger>

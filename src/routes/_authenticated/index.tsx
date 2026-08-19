@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, Disc3, Music4, Users } from "lucide-react";
 
@@ -42,7 +42,10 @@ function Overview() {
   const dashboard = useQuery({
     queryKey: ["dashboard", range, timezone],
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
+
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
 
   // Opportunistic lane: quietly measure a few preview clips while the
@@ -79,7 +82,15 @@ function Overview() {
 
       {dashboard.isPending ? (
         <LoadingGrid />
+      ) : dashboard.isError ? (
+        <div className="mt-8">
+          <EmptyState
+            title="Couldn't load this range"
+            hint="The query took too long. Try again, or pick a shorter range."
+          />
+        </div>
       ) : data && data.overview.totalPlays === 0 ? (
+
         <div className="mt-8">
           <EmptyState
             title="No plays in this range"
