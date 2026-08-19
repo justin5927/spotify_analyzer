@@ -435,6 +435,10 @@ export type Database = {
           merged: number
         }[]
       }
+      stats_artist_detail: {
+        Args: { p_from: string; p_name: string; p_to: string }
+        Returns: Json
+      }
       stats_audio_coverage: {
         Args: never
         Returns: {
