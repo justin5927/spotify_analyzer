@@ -50,7 +50,10 @@ function Library() {
   const dashboard = useQuery({
     queryKey: ["dashboard", range, timezone],
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
+
   const data = dashboard.data;
 
   return (
