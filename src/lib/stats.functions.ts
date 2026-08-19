@@ -186,6 +186,101 @@ export const getDashboard = createServerFn({ method: "POST" })
     };
   });
 
+interface ArtistPayload {
+  name?: string | null;
+  image?: string | null;
+  overview?: {
+    total_plays?: Numeric;
+    total_ms?: Numeric;
+    unique_tracks?: Numeric;
+    first_play?: string | null;
+    last_play?: string | null;
+  };
+  audio?: {
+    avg_tempo?: Numeric;
+    avg_energy?: Numeric;
+    avg_danceability?: Numeric;
+    top_key?: string | null;
+    measured_tracks?: Numeric;
+  };
+  genres?: Array<{ genre: string; plays: Numeric }>;
+  top_tracks?: Array<{
+    track_id: string;
+    name?: string | null;
+    album_name?: string | null;
+    album_image_url?: string | null;
+    plays: Numeric;
+    ms_played: Numeric;
+    tempo?: Numeric;
+    energy?: Numeric;
+    song_key?: string | null;
+  }>;
+  timeline?: Array<{ bucket: string; plays: Numeric; ms_played: Numeric }>;
+}
+
+export const getArtistDetail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    z.object({
+      name: z.string().min(1).max(256),
+      from: z.string().datetime(),
+      to: z.string().datetime(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: bundle, error } = await context.supabase.rpc("stats_artist_detail", {
+      p_name: data.name,
+      p_from: data.from,
+      p_to: data.to,
+    });
+
+    if (error) throw new Error(`Artist report failed: ${error.message}`);
+    if (!bundle) return null;
+
+    const payload = bundle as ArtistPayload;
+    const summary = payload.overview ?? {};
+    const audio = payload.audio ?? {};
+
+    return {
+      name: payload.name ?? data.name,
+      image: payload.image ?? null,
+      overview: {
+        totalPlays: Number(summary.total_plays ?? 0),
+        totalMs: Number(summary.total_ms ?? 0),
+        uniqueTracks: Number(summary.unique_tracks ?? 0),
+        firstPlay: summary.first_play ?? null,
+        lastPlay: summary.last_play ?? null,
+      },
+      audio: {
+        avgTempo: numOrNull(audio.avg_tempo),
+        avgEnergy: numOrNull(audio.avg_energy),
+        avgDanceability: numOrNull(audio.avg_danceability),
+        topKey: audio.top_key ?? null,
+        measuredTracks: Number(audio.measured_tracks ?? 0),
+      },
+      genres: (payload.genres ?? []).map((row) => ({
+        genre: String(row.genre),
+        plays: Number(row.plays),
+      })),
+      topTracks: (payload.top_tracks ?? []).map((row) => ({
+        trackId: String(row.track_id),
+        name: row.name ?? "Unknown track",
+        albumName: row.album_name ?? null,
+        image: row.album_image_url ?? null,
+        plays: Number(row.plays),
+        msPlayed: Number(row.ms_played),
+        tempo: numOrNull(row.tempo),
+        energy: numOrNull(row.energy),
+        songKey: row.song_key ?? null,
+      })),
+      timeline: (payload.timeline ?? []).map((row) => ({
+        bucket: String(row.bucket),
+        plays: Number(row.plays),
+        msPlayed: Number(row.ms_played),
+      })),
+    };
+  });
+
 
 export const getTrackDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

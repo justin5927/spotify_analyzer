@@ -17,6 +17,7 @@ import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPatternsRouteImport } from './routes/_authenticated/patterns'
 import { Route as AuthenticatedPlaylistsRouteImport } from './routes/_authenticated/playlists'
+import { Route as AuthenticatedArtistsArtistNameRouteImport } from './routes/_authenticated/artists.$artistName'
 import { Route as AuthenticatedTracksTrackIdRouteImport } from './routes/_authenticated/tracks.$trackId'
 import { Route as ApiPublicPreviewAudioRouteImport } from './routes/api/public/preview-audio'
 import { Route as ApiPublicHooksAnalyzeAudioRouteImport } from './routes/api/public/hooks/analyze-audio'
@@ -63,6 +64,12 @@ const AuthenticatedPlaylistsRoute = AuthenticatedPlaylistsRouteImport.update({
   path: '/playlists',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedArtistsArtistNameRoute =
+  AuthenticatedArtistsArtistNameRouteImport.update({
+    id: '/artists/$artistName',
+    path: '/artists/$artistName',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTracksTrackIdRoute =
   AuthenticatedTracksTrackIdRouteImport.update({
     id: '/tracks/$trackId',
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
+  '/artists/$artistName': typeof AuthenticatedArtistsArtistNameRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
@@ -122,6 +130,7 @@ export interface FileRoutesByTo {
   '/patterns': typeof AuthenticatedPatternsRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
   '/': typeof AuthenticatedIndexRoute
+  '/artists/$artistName': typeof AuthenticatedArtistsArtistNameRoute
   '/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
@@ -139,6 +148,7 @@ export interface FileRoutesById {
   '/_authenticated/patterns': typeof AuthenticatedPatternsRoute
   '/_authenticated/playlists': typeof AuthenticatedPlaylistsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/artists/$artistName': typeof AuthenticatedArtistsArtistNameRoute
   '/_authenticated/tracks/$trackId': typeof AuthenticatedTracksTrackIdRoute
   '/api/public/preview-audio': typeof ApiPublicPreviewAudioRoute
   '/api/public/hooks/analyze-audio': typeof ApiPublicHooksAnalyzeAudioRoute
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/patterns'
     | '/playlists'
+    | '/artists/$artistName'
     | '/tracks/$trackId'
     | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/patterns'
     | '/playlists'
     | '/'
+    | '/artists/$artistName'
     | '/tracks/$trackId'
     | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
@@ -187,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authenticated/patterns'
     | '/_authenticated/playlists'
     | '/_authenticated/'
+    | '/_authenticated/artists/$artistName'
     | '/_authenticated/tracks/$trackId'
     | '/api/public/preview-audio'
     | '/api/public/hooks/analyze-audio'
@@ -263,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlaylistsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/artists/$artistName': {
+      id: '/_authenticated/artists/$artistName'
+      path: '/artists/$artistName'
+      fullPath: '/artists/$artistName'
+      preLoaderRoute: typeof AuthenticatedArtistsArtistNameRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tracks/$trackId': {
       id: '/_authenticated/tracks/$trackId'
       path: '/tracks/$trackId'
@@ -315,6 +335,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPatternsRoute: typeof AuthenticatedPatternsRoute
   AuthenticatedPlaylistsRoute: typeof AuthenticatedPlaylistsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedArtistsArtistNameRoute: typeof AuthenticatedArtistsArtistNameRoute
   AuthenticatedTracksTrackIdRoute: typeof AuthenticatedTracksTrackIdRoute
 }
 
@@ -325,6 +346,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPatternsRoute: AuthenticatedPatternsRoute,
   AuthenticatedPlaylistsRoute: AuthenticatedPlaylistsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedArtistsArtistNameRoute: AuthenticatedArtistsArtistNameRoute,
   AuthenticatedTracksTrackIdRoute: AuthenticatedTracksTrackIdRoute,
 }
 
