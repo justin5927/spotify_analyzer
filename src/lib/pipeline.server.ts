@@ -579,6 +579,57 @@ async function fetchAppleGenres(): Promise<number> {
   return isrcs.length;
 }
 
+const ARTIST_ARTWORK_BATCH = 20;
+
+/** Step C: artist portraits from Apple's catalog, keyed by artist name. */
+async function fetchArtistArtwork(): Promise<number> {
+  if (!appleConfigured()) return 0;
+  const db = await admin();
+
+  const { data: pending, error } = await db.rpc("artists_needing_artwork", {
+    p_limit: ARTIST_ARTWORK_BATCH,
+  });
+  if (error) throw new Error(`artist artwork queue failed: ${error.message}`);
+  if (!pending || pending.length === 0) return 0;
+
+  for (const row of pending) {
+    if (!row.name_key || !row.name) continue;
+    try {
+      const match = await searchArtist(row.name);
+      await db.from("artist_images").upsert(
+        {
+          name_key: row.name_key,
+          name: row.name,
+          image_url: match?.artworkUrl ?? null,
+          apple_artist_id: match?.appleArtistId ?? null,
+          status: match?.artworkUrl ? "resolved" : "unavailable",
+          last_error: null,
+        },
+        { onConflict: "name_key" },
+      );
+    } catch (searchError) {
+      const message = searchError instanceof Error ? searchError.message : String(searchError);
+      const { data: existing } = await db
+        .from("artist_images")
+        .select("attempts")
+        .eq("name_key", row.name_key)
+        .maybeSingle();
+      await db.from("artist_images").upsert(
+        {
+          name_key: row.name_key,
+          name: row.name,
+          status: "pending",
+          attempts: (existing?.attempts ?? 0) + 1,
+          last_error: message.slice(0, 300),
+        },
+        { onConflict: "name_key" },
+      );
+    }
+  }
+
+  return pending.length;
+}
+
 export async function runEnrichmentBatch() {
   const errors: string[] = [];
   const metadata = await fetchTrackMetadata().catch((error: unknown) => {
@@ -593,9 +644,16 @@ export async function runEnrichmentBatch() {
     errors.push(`apple: ${message}`);
     return 0;
   });
+  const artistArtwork = await fetchArtistArtwork().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[enrich] artist artwork step failed", message);
+    errors.push(`artist artwork: ${message}`);
+    return 0;
+  });
   // Tempo enrichment is disabled for now.
-  return { metadata, apple, tempo: 0, errors };
+  return { metadata, apple, artistArtwork, tempo: 0, errors };
 }
+
 
 
 // ─────────────────── 4. Background audio features (lane 1) ───────────────────
