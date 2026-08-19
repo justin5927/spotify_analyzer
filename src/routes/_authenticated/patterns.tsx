@@ -70,8 +70,18 @@ function Patterns() {
         <RangePicker value={range} onChange={setRange} />
       </div>
 
-      {dashboard.isPending || !data ? (
+      {dashboard.isError ? (
+        <div className="mt-8">
+          <Panel>
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              Couldn&apos;t load this range — the query took too long. Try again, or pick a shorter
+              range.
+            </p>
+          </Panel>
+        </div>
+      ) : dashboard.isPending || !data ? (
         <Skeleton className="mt-6 h-[520px] rounded-xl" />
+
       ) : (
         <div className="mt-6 space-y-4">
           <Panel
