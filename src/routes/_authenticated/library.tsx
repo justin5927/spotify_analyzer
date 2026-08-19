@@ -70,7 +70,15 @@ function Library() {
 
       {dashboard.isPending ? (
         <Skeleton className="mt-6 h-[520px] rounded-xl" />
+      ) : dashboard.isError ? (
+        <div className="mt-8">
+          <EmptyState
+            title="Couldn't load this range"
+            hint="The query took too long. Try again, or pick a shorter range."
+          />
+        </div>
       ) : (
+
         <Tabs defaultValue="tracks" className="mt-6">
           <TabsList>
             <TabsTrigger value="tracks">Tracks</TabsTrigger>
