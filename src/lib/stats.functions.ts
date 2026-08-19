@@ -3,6 +3,58 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+type Numeric = number | string | null | undefined;
+
+const numOrNull = (value: Numeric) =>
+  value === null || value === undefined ? null : Number(value);
+
+interface DashboardPayload {
+  overview?: {
+    total_plays?: Numeric;
+    total_ms?: Numeric;
+    unique_tracks?: Numeric;
+    unique_artists?: Numeric;
+    first_play?: string | null;
+    last_play?: string | null;
+  };
+  top_tracks?: Array<{
+    track_id: string;
+    name?: string | null;
+    artist_name?: string | null;
+    album_image_url?: string | null;
+    plays: Numeric;
+    ms_played: Numeric;
+    tempo?: Numeric;
+    energy?: Numeric;
+    song_key?: string | null;
+  }>;
+  top_artists?: Array<{
+    artist_id?: string | null;
+    artist_name?: string | null;
+    image_url?: string | null;
+    plays: Numeric;
+    ms_played: Numeric;
+    tracks: Numeric;
+  }>;
+  top_genres?: Array<{
+    genre: string;
+    plays: Numeric;
+    ms_played: Numeric;
+    source?: string | null;
+  }>;
+  hours?: Array<{ hour: Numeric; plays: Numeric; ms_played: Numeric }>;
+  heatmap?: Array<{ dow: Numeric; hour: Numeric; plays: Numeric }>;
+  timeline?: Array<{ bucket: string; plays: Numeric; ms_played: Numeric }>;
+  tempo_distribution?: Array<{ bucket: Numeric; plays: Numeric; tracks: Numeric }>;
+  energy_by_hour?: Array<{
+    hour: Numeric;
+    avg_tempo?: Numeric;
+    avg_energy?: Numeric;
+    plays: Numeric;
+  }>;
+}
+
+
 export const getCoverage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
