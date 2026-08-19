@@ -82,7 +82,15 @@ function Overview() {
 
       {dashboard.isPending ? (
         <LoadingGrid />
+      ) : dashboard.isError ? (
+        <div className="mt-8">
+          <EmptyState
+            title="Couldn't load this range"
+            hint="The query took too long. Try again, or pick a shorter range."
+          />
+        </div>
       ) : data && data.overview.totalPlays === 0 ? (
+
         <div className="mt-8">
           <EmptyState
             title="No plays in this range"
