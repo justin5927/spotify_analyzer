@@ -108,7 +108,7 @@ function ArtistDetail() {
               value={formatNumber(data.overview.totalPlays)}
               icon={Music2}
               sub={
-                data.overview.firstPlay ? `since ${formatDateTime(data.overview.firstPlay)}` : undefined
+                data.overview.firstPlay ? `since ${formatDateTime(data.overview.firstPlay)}` : ""
               }
             />
             <StatCard
@@ -130,9 +130,10 @@ function ArtistDetail() {
               label="Average energy"
               value={data.audio.avgEnergy !== null ? data.audio.avgEnergy.toFixed(2) : "—"}
               icon={Music2}
-              sub={data.audio.topKey ? `most common key ${data.audio.topKey}` : undefined}
+              sub={data.audio.topKey ? `most common key ${data.audio.topKey}` : ""}
             />
           </div>
+
 
           {data.genres.length > 0 && (
             <Panel className="mt-4" title="Genres">
