@@ -40,13 +40,17 @@ function Patterns() {
   const dashboard = useQuery({
     queryKey: ["dashboard", range, timezone],
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
   const data = dashboard.data;
 
   const features = useQuery({
     queryKey: ["feature-reports", range, timezone, "tempo"],
     queryFn: () => getFeatureReports({ data: { ...resolved, timezone, metric: "tempo" } }),
+    placeholderData: keepPreviousData,
   });
+
   const featureData = features.data;
 
   const busiest = useMemo(() => {
