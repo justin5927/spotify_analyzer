@@ -579,7 +579,7 @@ async function fetchAppleGenres(): Promise<number> {
   return isrcs.length;
 }
 
-const ARTIST_ARTWORK_BATCH = 20;
+const ARTIST_ARTWORK_BATCH = 60;
 
 /** Step C: artist portraits from Apple's catalog, keyed by artist name. */
 async function fetchArtistArtwork(): Promise<number> {
