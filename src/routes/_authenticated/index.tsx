@@ -42,7 +42,10 @@ function Overview() {
   const dashboard = useQuery({
     queryKey: ["dashboard", range, timezone],
     queryFn: () => getDashboard({ data: { ...resolved, timezone } }),
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
+
   const coverage = useQuery({ queryKey: ["coverage"], queryFn: () => getCoverage() });
 
   // Opportunistic lane: quietly measure a few preview clips while the
