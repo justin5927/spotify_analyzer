@@ -421,6 +421,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      artists_needing_artwork: {
+        Args: { p_limit?: number }
+        Returns: {
+          name: string
+          name_key: string
+        }[]
+      }
       ingest_plays: {
         Args: { p_rows: Json; p_user_id: string }
         Returns: {
