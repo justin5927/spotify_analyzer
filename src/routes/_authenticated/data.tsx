@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, CloudUpload, Loader2, RefreshCw, Unplug, Zap } from "lucide-react";
 
@@ -130,10 +130,24 @@ function DataPage() {
 
   const status = connection.data;
   const stats = pipeline.data;
+  const queuedForMetadata = stats ? stats.metadataPending + stats.enrichmentPending : 0;
+  const processedMetadata = stats ? stats.enrichmentResolved : 0;
   const enrichPct =
     stats && stats.enrichmentTotal > 0
       ? Math.round((stats.enrichmentResolved / stats.enrichmentTotal) * 100)
       : 0;
+
+  useEffect(() => {
+    if (!stats || queuedForMetadata === 0 || runStep.isPending) return;
+
+    const timer = window.setInterval(() => {
+      if (!runStep.isPending) {
+        void runStep.mutateAsync("enrich");
+      }
+    }, 30000);
+
+    return () => window.clearInterval(timer);
+  }, [queuedForMetadata, runStep, stats]);
 
   return (
     <AppShell>
@@ -223,6 +237,23 @@ function DataPage() {
                 </div>
                 <Progress value={enrichPct} className="mt-1.5 h-1.5" />
               </div>
+              <div className="rounded-lg border border-border/70 bg-elevated/40 p-3">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Processed vs queued</p>
+                <div className="mt-2 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-2xl font-semibold tracking-tight numeral">
+                      {formatNumber(processedMetadata)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">resolved</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-semibold tracking-tight numeral">
+                      {formatNumber(queuedForMetadata)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">in queue</p>
+                  </div>
+                </div>
+              </div>
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <Metric label="Tracks" value={formatNumber(stats.totalTracks)} />
                 <Metric label="With ISRC" value={formatNumber(stats.tracksWithIsrc)} />
@@ -230,6 +261,9 @@ function DataPage() {
                 <Metric label="Genres resolved" value={formatNumber(stats.enrichmentResolved)} />
                 <Metric label="Genre queue" value={formatNumber(stats.enrichmentPending)} />
               </dl>
+              <p className="text-xs text-muted-foreground">
+                Background retries continue until the metadata queue is empty, similar to the live polling loop.
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
