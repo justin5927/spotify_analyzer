@@ -111,8 +111,9 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
-    const { metricStats, playlistEntryTrack, unavailablePlaylist } =
+    const { metricStats, playlistEntryTrack } =
       await import("@/lib/playlists.server");
+
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
