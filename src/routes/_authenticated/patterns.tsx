@@ -70,6 +70,11 @@ function Patterns() {
         <RangePicker value={range} onChange={setRange} />
       </div>
 
+      <RangeProgress
+        active={dashboard.isPending || dashboard.isFetching || features.isFetching}
+        range={range}
+      />
+
       {dashboard.isError ? (
         <div className="mt-8">
           <Panel>

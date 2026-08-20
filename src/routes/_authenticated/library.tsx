@@ -68,6 +68,8 @@ function Library() {
         <RangePicker value={range} onChange={setRange} />
       </div>
 
+      <RangeProgress active={dashboard.isPending || dashboard.isFetching} range={range} />
+
       {dashboard.isPending ? (
         <Skeleton className="mt-6 h-[520px] rounded-xl" />
       ) : dashboard.isError ? (
