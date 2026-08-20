@@ -442,9 +442,19 @@ export function KeyDistribution({
 
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={rows} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+      <BarChart data={rows} margin={{ top: 4, right: 4, left: -18, bottom: 20 }}>
         <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
-        <XAxis dataKey="songKey" tickLine={false} axisLine={false} interval={0} {...AXIS} />
+        <XAxis
+          dataKey="songKey"
+          tickLine={false}
+          axisLine={false}
+          interval={0}
+          angle={-35}
+          textAnchor="end"
+          height={52}
+          tickMargin={8}
+          {...AXIS}
+        />
         <YAxis tickLine={false} axisLine={false} width={48} {...AXIS} />
         <Tooltip
           cursor={{ fill: "var(--color-elevated)" }}
