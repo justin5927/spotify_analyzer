@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
+import { RangeProgress } from "@/components/range-progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";
@@ -67,6 +68,8 @@ function Library() {
         </div>
         <RangePicker value={range} onChange={setRange} />
       </div>
+
+      <RangeProgress active={dashboard.isPending || dashboard.isFetching} range={range} />
 
       {dashboard.isPending ? (
         <Skeleton className="mt-6 h-[520px] rounded-xl" />

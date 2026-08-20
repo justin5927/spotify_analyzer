@@ -18,6 +18,16 @@ export const RANGE_OPTIONS: RangeOption[] = [
   { key: "lifetime", label: "Lifetime", days: null, bucket: "month" },
 ];
 
+/** Rough time each range takes to come back; drives the loading bar's pacing. */
+export const RANGE_EXPECTED_MS: Record<RangeKey, number> = {
+  "24h": 600,
+  "7d": 600,
+  "30d": 900,
+  "90d": 1500,
+  "365d": 3000,
+  lifetime: 8000,
+};
+
 export const EPOCH = "1970-01-01T00:00:00.000Z";
 
 export function resolveRange(key: RangeKey): { from: string; to: string; bucket: Bucket } {

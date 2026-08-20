@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
+import { RangeProgress } from "@/components/range-progress";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -164,6 +165,8 @@ function Explore() {
         <RangePicker value={range} onChange={setRange} />
       </div>
 
+      <RangeProgress active={reports.isPending || busy} range={range} />
+
       {coverage && (
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/70 bg-elevated/40 px-4 py-3 text-xs text-muted-foreground">
           <span>
@@ -212,11 +215,6 @@ function Explore() {
         ))}
       </div>
 
-      {busy && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Crunching {range === "lifetime" ? "your full history" : "this range"}…
-        </p>
-      )}
 
       {reports.isError ? (
         <Panel className="mt-5" title="Couldn't load these reports">
