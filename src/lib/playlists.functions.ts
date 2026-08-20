@@ -98,7 +98,13 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
       }
       if (!page.next) break;
     }
-    return { playlists: out, needsReconnect: false };
+
+    // Drop anything Spotify won't serve to apps so the picker only shows analyzable playlists.
+    const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
+    const accessible = await filterAccessiblePlaylists(out, (id) =>
+      spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token),
+    );
+    return { playlists: accessible, needsReconnect: false };
   });
 
 /**
