@@ -215,11 +215,6 @@ function Explore() {
         ))}
       </div>
 
-      {busy && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Crunching {range === "lifetime" ? "your full history" : "this range"}…
-        </p>
-      )}
 
       {reports.isError ? (
         <Panel className="mt-5" title="Couldn't load these reports">
