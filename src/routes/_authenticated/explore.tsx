@@ -165,6 +165,8 @@ function Explore() {
         <RangePicker value={range} onChange={setRange} />
       </div>
 
+      <RangeProgress active={reports.isPending || busy} range={range} />
+
       {coverage && (
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/70 bg-elevated/40 px-4 py-3 text-xs text-muted-foreground">
           <span>
