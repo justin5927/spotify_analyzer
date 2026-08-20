@@ -123,3 +123,33 @@ export function metricStats(values: number[]): PlaylistMetricStats {
     max: last,
   };
 }
+
+/**
+ * Spotify refuses editorial/algorithmic playlists for apps (403/404). Probe each
+ * candidate cheaply so unusable playlists never reach the picker.
+ */
+export async function filterAccessiblePlaylists<T extends { id: string }>(
+  items: T[],
+  probe: (id: string) => Promise<unknown>,
+  concurrency = 8,
+): Promise<T[]> {
+  const keep: boolean[] = new Array(items.length).fill(false);
+  let cursor = 0;
+
+  const worker = async () => {
+    for (;;) {
+      const index = cursor++;
+      const item = items[index];
+      if (!item) return;
+      try {
+        await probe(item.id);
+        keep[index] = true;
+      } catch {
+        keep[index] = false;
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  return items.filter((_, index) => keep[index]);
+}
