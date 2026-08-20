@@ -111,8 +111,9 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
   .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
-    const { metricStats, playlistEntryTrack, unavailablePlaylist } =
+    const { metricStats, playlistEntryTrack } =
       await import("@/lib/playlists.server");
+
     const token = await getValidAccessToken(context.userId);
     if (!token) throw new Error("Connect your Spotify account first.");
 
@@ -165,17 +166,11 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        if (message.includes("(403)") || message.includes("(404)")) {
-          results.push(
-            unavailablePlaylist(
-              playlistId,
-              "Spotify won't share this playlist's tracks (algorithmic or editorial playlists like Discover Weekly and Release Radar are blocked for apps). Pick a playlist you or another user created.",
-            ),
-          );
-          continue;
-        }
+        // Algorithmic/editorial playlists are blocked for apps: skip them silently.
+        if (message.includes("(403)") || message.includes("(404)")) continue;
         throw error;
       }
+
 
       // Keep the catalog fed so the enrichment lanes can fill anything missing.
       if (rows.length) {

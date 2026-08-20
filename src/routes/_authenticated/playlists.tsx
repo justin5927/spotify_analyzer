@@ -329,13 +329,7 @@ function Comparison({ results }: { results: PlaylistAnalysis[] }) {
 }
 
 function PlaylistReport({ playlist, index }: { playlist: PlaylistAnalysis; index: number }) {
-  if (playlist.unavailable) {
-    return (
-      <Panel title="Playlist unavailable" description="Spotify blocked this one">
-        <EmptyState title="Can't read this playlist" hint={playlist.unavailable} />
-      </Panel>
-    );
-  }
+
 
   const coverage =
     playlist.totalTracks === 0
