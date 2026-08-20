@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  isPlayablePlaylistSummary,
   metricStats,
   playlistEntryTrack,
   playlistTrackTotal,
@@ -32,6 +33,12 @@ describe("Spotify playlist response compatibility", () => {
   test("keeps an empty playlist distinct from an unavailable playlist", () => {
     expect(playlistTrackTotal({ items: { total: 0 } })).toBe(0);
     expect(unavailablePlaylist("blocked", "Not available").unavailable).toBe("Not available");
+  });
+
+  test("hides Spotify-generated algorithmic and editorial playlists", () => {
+    expect(isPlayablePlaylistSummary({ id: "spotify-generated", owner: { id: "spotify" } })).toBe(false);
+    expect(isPlayablePlaylistSummary({ id: "user-playlist", owner: { id: "user-123" } })).toBe(true);
+    expect(isPlayablePlaylistSummary({ id: "followed", owner: { id: "other-user" } }, "user-123")).toBe(true);
   });
 });
 

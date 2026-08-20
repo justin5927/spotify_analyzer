@@ -85,6 +85,8 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
       }
       for (const item of page.items ?? []) {
         if (!item?.id) continue;
+        const { isPlayablePlaylistSummary } = await import("@/lib/playlists.server");
+        if (!isPlayablePlaylistSummary(item, me)) continue;
         out.push({
           id: item.id,
           name: item.name ?? "Untitled playlist",

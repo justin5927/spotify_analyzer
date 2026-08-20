@@ -83,6 +83,16 @@ export function playlistTrackTotal(item: SpotifyPlaylistSummaryItem): number {
   return item.items?.total ?? item.tracks?.total ?? 0;
 }
 
+export function isPlayablePlaylistSummary(
+  item: SpotifyPlaylistSummaryItem,
+  me?: string | null,
+): boolean {
+  if (!item?.id) return false;
+  if (item.owner?.id === "spotify") return false;
+  if (me && item.owner?.id === me) return true;
+  return true;
+}
+
 export function playlistEntryTrack(entry: SpotifyPlaylistEntry): SpotifyPlaylistTrack | null {
   return entry.item ?? entry.track ?? null;
 }
