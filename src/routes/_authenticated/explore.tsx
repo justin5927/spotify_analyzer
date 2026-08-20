@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
+import { RangeProgress } from "@/components/range-progress";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {

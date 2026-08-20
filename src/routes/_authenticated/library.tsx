@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
+import { RangeProgress } from "@/components/range-progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboard } from "@/lib/stats.functions";

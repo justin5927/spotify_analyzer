@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
+import { RangeProgress } from "@/components/range-progress";
 import { EnergyByHourChart, Heatmap, HourHistogram, TempoHistogram } from "@/components/charts";
 import { FeatureByDow, FeatureTimeline, KeyDistribution } from "@/components/feature-charts";
 import { getFeatureReports } from "@/lib/explore.functions";
