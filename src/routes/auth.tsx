@@ -231,8 +231,12 @@ function AuthPage() {
           Sound<span className="text-muted-foreground">Metrics</span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with Spotify. Your plays are polled automatically every few minutes and stay
-          private to your account.
+          SoundMetrics turns your Spotify listening history into a personal analytics dashboard.
+          Track your plays over time, backfill years of history from your official Spotify export,
+          and explore your top artists, genres, listening patterns, and playlists — all in one place.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Your data stays private to your account and updates automatically in the background.
         </p>
 
         <Button className="mt-6 w-full" onClick={() => void signIn()} disabled={busy || finishing}>
