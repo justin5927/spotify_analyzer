@@ -7,9 +7,16 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { signInWithSpotify, startSpotifyAuth } from "@/lib/spotify-auth.functions";
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
+import {
+  PreviewClock,
+  PreviewGenres,
+  PreviewHeatmap,
+  PreviewPanel,
+  PreviewStats,
+  PreviewTimeline,
+} from "@/components/auth-preview";
 
 export const Route = createFileRoute("/auth")({
-
   head: () => ({
     meta: [
       { title: "Sign in with Spotify — SoundMetrics" },
@@ -66,7 +73,6 @@ function AuthPage() {
       if (data.user && !handled.current) void navigate({ to: "/", replace: true });
     });
   }, [navigate]);
-
 
   // Handle the Spotify redirect back to this page.
   useEffect(() => {
@@ -218,32 +224,106 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
-
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md rounded-2xl border border-border/70 bg-elevated/40 p-8 text-center">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary">
-          <Activity className="h-6 w-6 text-primary-foreground" strokeWidth={2.5} />
-        </span>
-        <h1 className="mt-5 font-display text-2xl font-bold tracking-tight">
-          Sound<span className="text-muted-foreground">Metrics</span>
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          SoundMetrics turns your Spotify listening history into a personal analytics dashboard.
-          Track your plays over time, backfill years of history from your official Spotify export,
-          and explore your top artists, genres, listening patterns, and playlists — all in one place.
-        </p>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Your data stays private to your account and updates automatically in the background.
-        </p>
+    <main className="min-h-screen bg-background px-4 py-8 sm:py-12 lg:py-16">
+      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
+        {/* Left: value prop */}
+        <div className="flex flex-col justify-center">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
+              <Activity className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
+            </span>
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              Sound<span className="text-muted-foreground">Metrics</span>
+            </h1>
+          </div>
 
-        <Button className="mt-6 w-full" onClick={() => void signIn()} disabled={busy || finishing}>
-          {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Continue with your Spotify
-        </Button>
+          <p className="mt-5 text-lg leading-relaxed text-foreground sm:text-xl">
+            Your Spotify history, visualized. SoundMetrics turns every play into
+            a personal analytics dashboard — timelines, listening patterns, genre
+            breakdowns, artist deep-dives, and playlist comparisons.
+          </p>
+
+          <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
+            <li className="flex items-start gap-3">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span>
+                <strong className="text-foreground">Live history</strong> — every new play is
+                captured and charted automatically.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span>
+                <strong className="text-foreground">Full backfill</strong> — import your official
+                Spotify extended streaming history to see years of listening at once.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span>
+                <strong className="text-foreground">Genre & pattern insights</strong> — discover
+                when you listen most, what genres dominate, and how your taste evolves.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span>
+                <strong className="text-foreground">Playlist analysis</strong> — compare your
+                saved playlists by mood, energy, and track makeup.
+              </span>
+            </li>
+          </ul>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button
+              className="w-full sm:w-auto sm:min-w-[220px]"
+              onClick={() => void signIn()}
+              disabled={busy || finishing}
+            >
+              {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Continue with your Spotify
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Your data stays private to your account and updates in the background.
+            </p>
+          </div>
+        </div>
+
+        {/* Right: preview dashboard */}
+        <div className="space-y-4">
+          <PreviewStats />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PreviewPanel
+              title="Listening timeline"
+              description="Plays per day, week, or month across any range"
+              className="sm:col-span-2"
+            >
+              <PreviewTimeline />
+            </PreviewPanel>
+
+            <PreviewPanel title="Top genres" description="Weighted by play count">
+              <PreviewGenres />
+            </PreviewPanel>
+
+            <PreviewPanel title="Listening clock" description="Plays by hour of day">
+              <PreviewClock />
+            </PreviewPanel>
+
+            <PreviewPanel
+              title="Weekly heatmap"
+              description="Day × hour patterns across your history"
+              className="sm:col-span-2"
+            >
+              <PreviewHeatmap />
+            </PreviewPanel>
+          </div>
+        </div>
       </div>
     </main>
   );
 }
+
