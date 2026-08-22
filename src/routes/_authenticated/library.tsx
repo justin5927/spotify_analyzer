@@ -46,6 +46,7 @@ function Cover({ url, alt }: { url: string | null; alt: string }) {
 
 function Library() {
   const [range, setRange] = useState<RangeKey>("lifetime");
+  const [tab, setTab] = useState<ViewTab>("tracks");
   const timezone = useMemo(() => browserTimezone(), []);
   const resolved = useMemo(() => resolveRange(range), [range]);
 
