@@ -1,26 +1,39 @@
 # Always-on analysis and polling
 
-No start/stop control anywhere. While the app is open, it quietly keeps working through the recording queue and keeps pulling in recently played tracks.
+No start/stop control anywhere. Work continues on its own — some of it server-side even when no browser is open.
 
-## What changes
+## What runs where
 
-### 1. Background analysis runs by itself
-- A single background worker starts once when you're signed in (mounted in the authenticated layout), instead of tiny 3–5 clip bursts on Overview and Explore.
-- It loops continuously: fetch a small batch, analyze, save, repeat. When the queue is empty it idles and re-checks every couple of minutes, so newly imported tracks get picked up automatically.
-- Clips that fail for network reasons are retried on a later pass instead of being deferred forever for the session.
-- Failures never stop the loop; a broken analyzer pauses and retries with backoff.
-- The per-page `useAudioAnalysis({ limit: 3 })` kicks on Overview and Explore are removed (the shared worker covers them). Track detail keeps its single-track "analyze this one" path.
+| Job | Runs while app is closed? |
+| --- | --- |
+| Poll recently played from Spotify | Yes — server-side cron |
+| Apple lookup / metadata enrichment | Yes — server-side cron (already every 5 min) |
+| Import processing | Yes — server-side cron (already every 2 min) |
+| Preview clip audio analysis (tempo/key) | No — needs the browser's audio decoder |
 
-### 2. Recent-play polling keeps running
-- The same background worker polls Spotify for recently played tracks every 2 minutes while a tab is open, on top of the existing hourly cron job.
-- Polling pauses while the tab is hidden and resumes (with an immediate poll) when you come back.
+Apple's preview clips are AAC and are decoded with the browser audio engine plus a WebAssembly analyzer. The server runtime has no audio decoder, so that one lane can only progress while a tab is open. Everything else moves without you.
 
-### 3. Progress you can see, nothing to press
-- Data page shows live counts: remaining in the queue, analyzed this session, and last poll time — no buttons.
-- Coverage/queued numbers refresh as work completes, so the queued count visibly ticks down.
+## Changes
+
+### 1. Faster server-side polling (works with the app closed)
+- The `poll` cron job currently runs hourly. Move it to every 5 minutes so recent plays keep arriving even when nobody is on the site.
+- Spotify only returns the last 50 plays, so a 5-minute cadence also reduces the chance of missing plays on heavy listening days.
+
+### 2. Background analysis while a tab is open — no buttons
+- One shared background worker starts when you're signed in (mounted in the authenticated layout), replacing the tiny 3–5 clip bursts on Overview and Explore.
+- It loops continuously: fetch a small batch, analyze, save, repeat; when the queue empties it idles and re-checks every couple of minutes so newly imported tracks get picked up.
+- Network failures are retried on a later pass instead of being dropped for the session; a failure never stops the loop.
+- Per-page analysis kicks on Overview and Explore are removed. Track detail keeps its single-track analyze path.
+
+### 3. Recent-play polling also runs in the open tab
+- The same worker triggers a poll every 2 minutes while the tab is visible (pauses when hidden, polls immediately on return), on top of the cron job.
+
+### 4. Visible progress, nothing to press
+- Data page shows live counts: remaining in the queue, analyzed this session, last poll time — no start/stop UI.
+- Coverage numbers refresh as work completes so the queued count visibly ticks down.
 
 ## Technical notes
-- New `src/components/background-worker.tsx` (or a context provider) mounted in `src/routes/_authenticated/route.tsx`; uses `useAudioAnalysis` in continuous mode plus `runPipelineStep({ step: "poll" })` on an interval.
-- Shared React context exposes `{ analyzed, failed, remaining, status, lastPollAt }` so `data.tsx` can render progress without owning the loop.
-- Batch size stays small (5–10) with a short pause between batches to avoid saturating the browser or the API; single-flight guard so only one loop runs even with route changes.
-- On completion of each batch, invalidate the `getAudioCoverage` query key.
+- New `src/components/background-worker.tsx` mounted in `src/routes/_authenticated/route.tsx`; uses `useAudioAnalysis` in continuous mode plus `runPipelineStep({ step: "poll" })` on an interval, with a single-flight guard so route changes don't start a second loop.
+- React context exposes `{ analyzed, failed, remaining, status, lastPollAt }` for `data.tsx` to render.
+- Batch size 5–10 with a short pause between batches; invalidate the `getAudioCoverage` query after each batch.
+- Cron change applied with `cron.alter_job` on `soundmetrics-poll` → `*/5 * * * *` (existing `soundmetrics-audio`, `soundmetrics-enrich`, `soundmetrics-import` jobs stay as-is).
