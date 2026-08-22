@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   BreakdownBars,
   FeatureByDow,
+  FeatureTimeline,
   FeatureRangeBars,
   FeatureScatter,
   GenreRadar,
@@ -106,6 +107,9 @@ function Explore() {
 
 
   const data = reports.data;
+  const isKeyChart = chartMetric === "key";
+  const scatterMetric: "tempo" | "energy" | "danceability" =
+    chartMetric === "tempo" || chartMetric === "danceability" ? chartMetric : "energy";
   const def = chartMetric === "key" ? { key: "key", label: "Key", unit: "", domain: null, digits: 0 } : metricDef(chartMetric === "tempo" ? "tempo" : metric);
 
   const radarData = useMemo(() => {
@@ -271,7 +275,7 @@ function Explore() {
             <Panel title="Time of day" description="Average feature levels through the day">
               <FeatureTimeline
                 data={data.featureTimeline}
-                formatLabel={(bucket) => {
+                formatLabel={(bucket: string) => {
                   const date = new Date(bucket);
                   if (Number.isNaN(date.getTime())) return bucket;
                   return date.toLocaleTimeString([], { hour: "numeric" });

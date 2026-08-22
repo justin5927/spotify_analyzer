@@ -223,7 +223,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
               energyMax: data.energyMax,
               danceabilityMin: data.danceabilityMin,
               danceabilityMax: data.danceabilityMax,
-              key: data.key,
+              key: data.key ?? null,
             },
           )
         ) {
