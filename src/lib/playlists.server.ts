@@ -128,28 +128,52 @@ export function metricStats(values: number[]): PlaylistMetricStats {
  * Spotify refuses editorial/algorithmic playlists for apps (403/404). Probe each
  * candidate cheaply so unusable playlists never reach the picker.
  */
-export async function filterAccessiblePlaylists<T extends { id: string }>(
+/** Pulls an HTTP status out of a thrown Spotify error, when it carries one. */
+export function errorStatus(error: unknown): number | null {
+  if (error && typeof error === "object" && "status" in error) {
+    const status = (error as { status?: unknown }).status;
+    if (typeof status === "number") return status;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  const match = /\((\d{3})\)/.exec(message);
+  return match?.[1] ? Number(match[1]) : null;
+}
+
+/**
+ * Drops only playlists Spotify explicitly refuses (403/404). Anything else —
+ * rate limits, timeouts, 5xx — keeps the playlist so a flaky probe never hides
+ * the whole library. Owned playlists are never probed.
+ */
+export async function filterAccessiblePlaylists<T extends { id: string; isOwner?: boolean }>(
   items: T[],
   probe: (id: string) => Promise<unknown>,
-  concurrency = 8,
-): Promise<T[]> {
-  const keep: boolean[] = new Array(items.length).fill(false);
+  concurrency = 4,
+): Promise<{ items: T[]; dropped: number; probeFailures: number }> {
+  const keep: boolean[] = new Array(items.length).fill(true);
   let cursor = 0;
+  let dropped = 0;
+  let probeFailures = 0;
 
   const worker = async () => {
     for (;;) {
       const index = cursor++;
       const item = items[index];
       if (!item) return;
+      if (item.isOwner) continue;
       try {
         await probe(item.id);
-        keep[index] = true;
-      } catch {
-        keep[index] = false;
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status === 403 || status === 404) {
+          keep[index] = false;
+          dropped += 1;
+        } else {
+          probeFailures += 1;
+        }
       }
     }
   };
 
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
-  return items.filter((_, index) => keep[index]);
+  return { items: items.filter((_, index) => keep[index]), dropped, probeFailures };
 }
