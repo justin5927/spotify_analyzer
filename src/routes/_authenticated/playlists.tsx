@@ -110,16 +110,46 @@ function Playlists() {
           danceabilityMin,
           danceabilityMax,
           key: key === "Any" ? undefined : key,
-          limit: 50,
+          limit: trackCount,
         },
       }),
     onSuccess: (result) => {
-      toast.success(`Created playlist with ${result.count} matching tracks.`);
+      toast.success(
+        result.count < trackCount
+          ? `Created playlist with ${result.count} matching tracks (fewer than the ${trackCount} requested).`
+          : `Created playlist with ${result.count} matching tracks.`,
+      );
       window.open(result.url, "_blank", "noopener,noreferrer");
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Could not create the playlist.");
     },
+  });
+
+  const matchCount = useQuery({
+    queryKey: [
+      "focused-matches",
+      tempoMin,
+      tempoMax,
+      energyMin,
+      energyMax,
+      danceabilityMin,
+      danceabilityMax,
+      key,
+    ],
+    queryFn: () =>
+      countMatches({
+        data: {
+          tempoMin,
+          tempoMax,
+          energyMin,
+          energyMax,
+          danceabilityMin,
+          danceabilityMax,
+          ...(key === "Any" ? {} : { key }),
+        },
+      }),
+    staleTime: 60_000,
   });
 
   const filtered = useMemo(() => {
