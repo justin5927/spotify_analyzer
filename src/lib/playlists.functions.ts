@@ -257,6 +257,11 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
 
     const payload = (await createResponse.json()) as { id?: string; error?: { message?: string } };
     if (!createResponse.ok || !payload.id) {
+      if (createResponse.status === 401 || createResponse.status === 403) {
+        throw new Error(
+          "Spotify won't let this app create playlists yet. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+        );
+      }
       throw new Error(payload.error?.message ?? "Spotify could not create the playlist.");
     }
 
@@ -271,6 +276,11 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
 
     const addPayload = (await addResponse.json()) as { error?: { message?: string } };
     if (!addResponse.ok) {
+      if (addResponse.status === 401 || addResponse.status === 403) {
+        throw new Error(
+          "Spotify blocked adding tracks. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+        );
+      }
       throw new Error(addPayload.error?.message ?? "Spotify could not add the matching tracks.");
     }
 
