@@ -205,6 +205,29 @@ function DataPage() {
             <Metric label="Audio queued" value={formatNumber(audioQueued)} />
           </div>
 
+          <div className="rounded-lg border border-border/70 bg-elevated/40 p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              Background worker
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <Metric label="Analyzed this session" value={formatNumber(worker.analyzed)} />
+              <Metric label="Unreadable clips" value={formatNumber(worker.failed)} />
+              <Metric
+                label="Last poll"
+                value={worker.lastPollAt ? formatDateTime(worker.lastPollAt.toISOString()) : "—"}
+              />
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {worker.status ??
+                "Preview analysis and recent-play polling run automatically while this tab is open."}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Polling, imports and catalog enrichment also keep running on the server when the app
+              is closed; tempo measurement needs an open tab.
+            </p>
+          </div>
+
+
           {stats && (
             <p className="text-xs text-muted-foreground">
               {formatNumber(stats.totalTracks)} tracks tracked ·{" "}
