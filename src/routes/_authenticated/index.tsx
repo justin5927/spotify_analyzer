@@ -39,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Overview() {
   const [range, setRange] = useState<RangeKey>("30d");
+  const [tab, setTab] = useState<ViewTab>("tracks");
   const timezone = useMemo(() => browserTimezone(), []);
   const resolved = useMemo(() => resolveRange(range), [range]);
 
