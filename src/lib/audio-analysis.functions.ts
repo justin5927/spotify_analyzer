@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { TablesUpdate } from "@/integrations/supabase/types";
+import type { Database, TablesUpdate } from "@/integrations/supabase/types";
 
 export type AnalysisQueueItem = {
   isrc: string;
@@ -64,10 +66,37 @@ export const listAnalysisQueue = createServerFn({ method: "POST" })
 
 /** Stores measurements from the browser lane. */
 export const saveAudioAnalysis = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .validator((input: { result: AnalysisPayload | null; isrc: string; failed?: boolean }) => input)
   .handler(async ({ data }): Promise<{ saved: boolean; error?: string }> => {
    try {
+    // This is an always-on best-effort request. Authenticate inside the handler
+    // so a session expiring between queueing and saving returns a normal DTO
+    // rather than an unhandled middleware 500 that replaces the current page.
+    const authHeader = getRequest()?.headers.get("authorization");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+    const url = process.env["SUPABASE_URL"];
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!token || !url || !key) return { saved: false, error: "Session unavailable" };
+
+    const authClient = createClient<Database>(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        headers: { Authorization: `Bearer ${token}` },
+        fetch: (input, init) => {
+          const headers = new Headers(init?.headers);
+          if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+            headers.delete("Authorization");
+          }
+          headers.set("apikey", key);
+          return fetch(input, { ...init, headers });
+        },
+      },
+    });
+    const { data: claims, error: authError } = await authClient.auth.getClaims(token);
+    if (authError || !claims?.claims?.sub) {
+      return { saved: false, error: "Session unavailable" };
+    }
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.failed || !data.result) {
