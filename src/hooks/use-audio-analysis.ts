@@ -273,12 +273,12 @@ export function useAudioAnalysis() {
         setRunning(false);
       }
     },
-    [fetchQueue, measureOnce, running, save],
+    [fetchQueue, measureOnce, pushLog, running, save],
   );
 
   const stop = useCallback(() => {
     cancelled.current = true;
   }, []);
 
-  return { run, stop, running, analyzed, failed, status };
+  return { run, stop, running, analyzed, failed, status, log };
 }
