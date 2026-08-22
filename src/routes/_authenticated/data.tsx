@@ -46,6 +46,7 @@ export const Route = createFileRoute("/_authenticated/data")({
 
 function DataPage() {
   const queryClient = useQueryClient();
+  const worker = useBackgroundWorker();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
