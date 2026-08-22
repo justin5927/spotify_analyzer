@@ -37,6 +37,7 @@ import { colorFor } from "@/lib/features";
 import {
   analyzePlaylists,
   buildFocusedPlaylist,
+  countFocusedMatches,
   listSpotifyPlaylists,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
