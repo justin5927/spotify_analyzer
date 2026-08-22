@@ -87,6 +87,10 @@ export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
   needsReconnect: boolean;
+  /** Playlists whose accessibility probe failed for transient reasons (rate limits, 5xx). */
+  probeFailures?: number;
+  /** How many playlists Spotify returned before filtering. */
+  fetched?: number;
 };
 
 /** The playlists on the signed-in Spotify account, owned and followed. */
