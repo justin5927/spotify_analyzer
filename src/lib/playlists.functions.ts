@@ -3,6 +3,45 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export type AudioProfileFilters = {
+  tempoMin?: number | null;
+  tempoMax?: number | null;
+  energyMin?: number | null;
+  energyMax?: number | null;
+  danceabilityMin?: number | null;
+  danceabilityMax?: number | null;
+  key?: string | null;
+};
+
+export function matchesAudioProfile(
+  track: {
+    tempo?: number | null;
+    energy?: number | null;
+    danceability?: number | null;
+    songKey?: string | null;
+  },
+  filters: AudioProfileFilters,
+): boolean {
+  const normalizeKey = (value: string | null | undefined) =>
+    value?.toUpperCase().replace(/♯/g, "#").replace(/♭/g, "b").trim() ?? null;
+
+  const tempo = typeof track.tempo === "number" ? track.tempo : null;
+  const energy = typeof track.energy === "number" ? track.energy : null;
+  const danceability = typeof track.danceability === "number" ? track.danceability : null;
+  const key = normalizeKey(track.songKey);
+  const targetKey = normalizeKey(filters.key ?? null);
+
+  if (filters.tempoMin !== null && filters.tempoMin !== undefined && tempo !== null && tempo < filters.tempoMin) return false;
+  if (filters.tempoMax !== null && filters.tempoMax !== undefined && tempo !== null && tempo > filters.tempoMax) return false;
+  if (filters.energyMin !== null && filters.energyMin !== undefined && energy !== null && energy < filters.energyMin) return false;
+  if (filters.energyMax !== null && filters.energyMax !== undefined && energy !== null && energy > filters.energyMax) return false;
+  if (filters.danceabilityMin !== null && filters.danceabilityMin !== undefined && danceability !== null && danceability < filters.danceabilityMin) return false;
+  if (filters.danceabilityMax !== null && filters.danceabilityMax !== undefined && danceability !== null && danceability > filters.danceabilityMax) return false;
+  if (targetKey && (!key || key !== targetKey)) return false;
+  if (tempo === null || energy === null || danceability === null) return false;
+  return true;
+}
+
 export type PlaylistSummary = {
   id: string;
   name: string;
@@ -112,6 +151,137 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
  * enrichment table by ISRC, and returns an audio profile per playlist. Tracks
  * we have never seen are upserted so the background lanes can measure them.
  */
+export const buildFocusedPlaylist = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    z.object({
+      name: z.string().min(1).max(80),
+      description: z.string().max(240).optional(),
+      tempoMin: z.number().min(50).max(220),
+      tempoMax: z.number().min(50).max(220),
+      energyMin: z.number().min(0).max(1),
+      energyMax: z.number().min(0).max(1),
+      danceabilityMin: z.number().min(0).max(1),
+      danceabilityMax: z.number().min(0).max(1),
+      key: z.string().trim().optional(),
+      limit: z.number().int().min(10).max(100).default(40),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.tempoMin > data.tempoMax) throw new Error("Tempo minimum must be lower than the maximum.");
+    if (data.energyMin > data.energyMax) throw new Error("Energy minimum must be lower than the maximum.");
+    if (data.danceabilityMin > data.danceabilityMax) {
+      throw new Error("Danceability minimum must be lower than the maximum.");
+    }
+
+    const token = await (await import("@/lib/spotify.server")).getValidAccessToken(context.userId);
+    if (!token) throw new Error("Connect your Spotify account first.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: trackRows } = await supabaseAdmin
+      .from("tracks")
+      .select("isrc, spotify_uri")
+      .not("spotify_uri", "is", null)
+      .not("isrc", "is", null)
+      .limit(20000);
+
+    const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
+    const featureMap = new Map<string, { tempo: number | null; energy: number | null; danceability: number | null; songKey: string | null }>();
+
+    for (let i = 0; i < isrcs.length; i += 300) {
+      const { data: rows } = await supabaseAdmin
+        .from("track_enrichment")
+        .select("isrc, tempo, energy, danceability, song_key")
+        .in("isrc", isrcs.slice(i, i + 300));
+
+      for (const row of rows ?? []) {
+        featureMap.set(row.isrc, {
+          tempo: row.tempo === null ? null : Number(row.tempo),
+          energy: row.energy === null ? null : Number(row.energy),
+          danceability: row.danceability === null ? null : Number(row.danceability),
+          songKey: row.song_key ?? null,
+        });
+      }
+    }
+
+    const uris = (trackRows ?? [])
+      .map((track) => {
+        const feature = track.isrc ? featureMap.get(track.isrc) : null;
+        if (!feature) return null;
+        if (
+          !matchesAudioProfile(
+            {
+              tempo: feature.tempo,
+              energy: feature.energy,
+              danceability: feature.danceability,
+              songKey: feature.songKey,
+            },
+            {
+              tempoMin: data.tempoMin,
+              tempoMax: data.tempoMax,
+              energyMin: data.energyMin,
+              energyMax: data.energyMax,
+              danceabilityMin: data.danceabilityMin,
+              danceabilityMax: data.danceabilityMax,
+              key: data.key,
+            },
+          )
+        ) {
+          return null;
+        }
+        return track.spotify_uri;
+      })
+      .filter((value): value is string => Boolean(value))
+      .slice(0, data.limit);
+
+    if (uris.length === 0) {
+      throw new Error("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
+    }
+
+    const profile = (await (await fetch("https://api.spotify.com/v1/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    })).json()) as { id?: string };
+    if (!profile.id) throw new Error("Spotify user profile is unavailable.");
+
+    const createResponse = await fetch(`https://api.spotify.com/v1/users/${profile.id}/playlists`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: data.name,
+        description: data.description ?? `Focused mix · ${data.tempoMin}-${data.tempoMax} BPM`,
+        public: false,
+      }),
+    });
+
+    const payload = (await createResponse.json()) as { id?: string; error?: { message?: string } };
+    if (!createResponse.ok || !payload.id) {
+      throw new Error(payload.error?.message ?? "Spotify could not create the playlist.");
+    }
+
+    const addResponse = await fetch(`https://api.spotify.com/v1/playlists/${payload.id}/tracks`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ uris }),
+    });
+
+    const addPayload = (await addResponse.json()) as { error?: { message?: string } };
+    if (!addResponse.ok) {
+      throw new Error(addPayload.error?.message ?? "Spotify could not add the matching tracks.");
+    }
+
+    return {
+      playlistId: payload.id,
+      url: `https://open.spotify.com/playlist/${payload.id}`,
+      count: uris.length,
+    };
+  });
+
 export const analyzePlaylists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))

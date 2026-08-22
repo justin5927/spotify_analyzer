@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { ListMusic, Music4 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Bar,
   BarChart,
@@ -22,12 +23,20 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel, StatCard } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KeyDistribution } from "@/components/feature-charts";
 import { formatNumber } from "@/lib/format";
 import { colorFor } from "@/lib/features";
 import {
   analyzePlaylists,
+  buildFocusedPlaylist,
   listSpotifyPlaylists,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
@@ -63,8 +72,17 @@ function fmt(value: number | null, digits = 0, unit = "") {
 function Playlists() {
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
+  const createPlaylist = useServerFn(buildFocusedPlaylist);
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [playlistName, setPlaylistName] = useState("Focused mix");
+  const [key, setKey] = useState<string>("Any");
+  const [tempoMin, setTempoMin] = useState(100);
+  const [tempoMax, setTempoMax] = useState(130);
+  const [energyMin, setEnergyMin] = useState(0.45);
+  const [energyMax, setEnergyMax] = useState(0.9);
+  const [danceabilityMin, setDanceabilityMin] = useState(0.4);
+  const [danceabilityMax, setDanceabilityMax] = useState(0.9);
 
   const playlists = useQuery({
     queryKey: ["spotify-playlists"],
@@ -74,6 +92,31 @@ function Playlists() {
 
   const report = useMutation({
     mutationFn: (playlistIds: string[]) => analyze({ data: { playlistIds } }),
+  });
+
+  const buildPlaylist = useMutation({
+    mutationFn: () =>
+      createPlaylist({
+        data: {
+          name: playlistName.trim() || "Focused mix",
+          description: `Tempo ${tempoMin}-${tempoMax} BPM · energy ${energyMin}-${energyMax} · dance ${danceabilityMin}-${danceabilityMax}${key !== "Any" ? ` · ${key}` : ""}`,
+          tempoMin,
+          tempoMax,
+          energyMin,
+          energyMax,
+          danceabilityMin,
+          danceabilityMax,
+          key: key === "Any" ? undefined : key,
+          limit: 50,
+        },
+      }),
+    onSuccess: (result) => {
+      toast.success(`Created playlist with ${result.count} matching tracks.`);
+      window.open(result.url, "_blank", "noopener,noreferrer");
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Could not create the playlist.");
+    },
   });
 
   const filtered = useMemo(() => {
@@ -104,6 +147,95 @@ function Playlists() {
             profiles. Anything we haven&apos;t measured yet joins the enrichment queue automatically.
           </p>
         </header>
+
+        <Panel title="Build a focused playlist" description="Match songs by tempo, energy, danceability and key. This pulls the closest audio profile from your tracked library and builds a Spotify playlist for it.">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Playlist name
+                </label>
+                <Input value={playlistName} onChange={(event) => setPlaylistName(event.target.value)} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Key
+                </label>
+                <Select value={key} onValueChange={setKey}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Any key" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Any">Any key</SelectItem>
+                    {[
+                      "C",
+                      "C#",
+                      "D",
+                      "D#",
+                      "E",
+                      "F",
+                      "F#",
+                      "G",
+                      "G#",
+                      "A",
+                      "A#",
+                      "B",
+                    ].map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Tempo min
+                </label>
+                <Input type="number" value={tempoMin} onChange={(event) => setTempoMin(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Tempo max
+                </label>
+                <Input type="number" value={tempoMax} onChange={(event) => setTempoMax(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Energy min
+                </label>
+                <Input type="number" step="0.01" value={energyMin} onChange={(event) => setEnergyMin(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Energy max
+                </label>
+                <Input type="number" step="0.01" value={energyMax} onChange={(event) => setEnergyMax(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Dance min
+                </label>
+                <Input type="number" step="0.01" value={danceabilityMin} onChange={(event) => setDanceabilityMin(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-widest text-muted-foreground">
+                  Dance max
+                </label>
+                <Input type="number" step="0.01" value={danceabilityMax} onChange={(event) => setDanceabilityMax(Number(event.target.value))} />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button disabled={buildPlaylist.isPending} onClick={() => void buildPlaylist.mutateAsync()}>
+              {buildPlaylist.isPending ? "Creating…" : "Create playlist"}
+            </Button>
+          </div>
+        </Panel>
 
         <Panel
           title="Your Spotify playlists"

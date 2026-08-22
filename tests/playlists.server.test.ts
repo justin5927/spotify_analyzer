@@ -7,6 +7,7 @@ import {
   playlistTrackTotal,
   unavailablePlaylist,
 } from "../src/lib/playlists.server";
+import { matchesAudioProfile } from "../src/lib/playlists.functions";
 
 describe("Spotify playlist response compatibility", () => {
   test("reads the current items total", () => {
@@ -46,5 +47,49 @@ describe("playlist metric stats", () => {
   test("calculates even and odd medians without unsafe array access", () => {
     expect(metricStats([80, 100, 120]).median).toBe(100);
     expect(metricStats([80, 100, 120, 140]).median).toBe(110);
+  });
+});
+
+describe("focused playlist matching", () => {
+  test("matches songs inside the requested tempo, energy, danceability and key ranges", () => {
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: 0.74,
+          danceability: 0.65,
+          songKey: "C",
+        },
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          key: "C",
+        },
+      ),
+    ).toBe(true);
+
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 152,
+          energy: 0.2,
+          danceability: 0.3,
+          songKey: "A",
+        },
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          key: "C",
+        },
+      ),
+    ).toBe(false);
   });
 });
