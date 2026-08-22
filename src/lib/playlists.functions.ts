@@ -87,12 +87,6 @@ export type BuildPlaylistResult =
   | { ok: true; playlistId: string; url: string; count: number }
   | { ok: false; message: string; needsReconnect?: boolean };
 
-const fail = (message: string, needsReconnect = false): BuildPlaylistResult => ({
-  ok: false,
-  message,
-  needsReconnect,
-});
-
 export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
@@ -182,6 +176,11 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<BuildPlaylistResult> => {
+    const fail = (message: string, needsReconnect = false): BuildPlaylistResult => ({
+      ok: false,
+      message,
+      needsReconnect,
+    });
     if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
     if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
     if (data.danceabilityMin > data.danceabilityMax) {
