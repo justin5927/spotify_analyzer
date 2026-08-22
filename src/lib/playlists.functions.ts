@@ -138,12 +138,12 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
       if (!page.next) break;
     }
 
-    // Drop anything Spotify won't serve to apps so the picker only shows analyzable playlists.
+    // Drop only what Spotify explicitly refuses; transient probe failures keep the playlist.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
-    const accessible = await filterAccessiblePlaylists(out, (id) =>
+    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, (id) =>
       spotifyRequest(`/playlists/${id}/tracks?limit=1&fields=total`, token),
     );
-    return { playlists: accessible, needsReconnect: false };
+    return { playlists: accessible, needsReconnect: false, probeFailures, fetched: out.length };
   });
 
 /**
