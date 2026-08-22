@@ -257,13 +257,13 @@ function Explore() {
           </div>
 
           <Panel
-            title={chartMetric === "key" ? "Key distribution" : `${metricDef(chartMetric === "key" ? metric : chartMetric).label} vs tempo`}
-            description={chartMetric === "key" ? "Most common keys across the selected range" : "One dot per track; bigger dots are played more often"}
+            title={isKeyChart ? "Key distribution" : `${metricDef(scatterMetric).label} vs tempo`}
+            description={isKeyChart ? "Most common keys across the selected range" : "One dot per track; bigger dots are played more often"}
           >
-            {chartMetric === "key" ? (
+            {isKeyChart ? (
               <KeyDistribution data={data.keyDistribution} />
             ) : (
-              <FeatureScatter data={data.scatter} metric={chartMetric === "key" ? "energy" : chartMetric} />
+              <FeatureScatter data={data.scatter} metric={scatterMetric} />
             )}
           </Panel>
 
