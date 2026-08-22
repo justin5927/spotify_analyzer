@@ -241,9 +241,11 @@ export function useAudioAnalysis() {
             if (lastError instanceof TransientError) {
               // Apple/proxy problem, not a bad clip — leave it pending for later.
               deferred.add(item.isrc);
+              pushLog(item.name, "deferred — network hiccup", false);
             } else {
               errors += 1;
               setFailed((count) => count + 1);
+              pushLog(item.name, "unreadable clip", false);
               await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(
                 () => {},
               );
