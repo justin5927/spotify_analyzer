@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
+import { useBackgroundWorker } from "@/components/background-worker";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import {
