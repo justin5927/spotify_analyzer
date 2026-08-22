@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, CloudUpload, Loader2, RefreshCw, Unplug, Zap } from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw, Unplug, Zap } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, Panel } from "@/components/panel";
@@ -11,14 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { disconnectSpotify, getSpotifyConnection } from "@/lib/spotify-auth.functions";
-import {
-  createImportUpload,
-  deleteImportJob,
-  listImportJobs,
-  registerImportJob,
-  runPipelineStep,
-} from "@/lib/imports.functions";
-import { getCoverage, getPipelineStatus } from "@/lib/stats.functions";
+import { runPipelineStep } from "@/lib/imports.functions";
+import { getPipelineStatus } from "@/lib/stats.functions";
 import { getAudioCoverage } from "@/lib/audio-analysis.functions";
 import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
@@ -53,15 +47,8 @@ const STATUS_TONE: Record<string, string> = {
 function DataPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
 
   const connection = useQuery({ queryKey: ["connection"], queryFn: () => getSpotifyConnection() });
-  const jobs = useQuery({
-    queryKey: ["import-jobs"],
-    queryFn: () => listImportJobs(),
-    refetchInterval: 6000,
-  });
   const pipeline = useQuery({
     queryKey: ["pipeline"],
     queryFn: () => getPipelineStatus(),
@@ -95,38 +82,6 @@ function DataPage() {
     },
     onError: () => toast.error("That pipeline run failed — check the status panel."),
   });
-
-  const removeJob = useMutation({
-    mutationFn: (id: string) => deleteImportJob({ data: { id } }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["import-jobs"] }),
-  });
-
-  async function handleFiles(files: FileList | null) {
-    if (!files?.length) return;
-    setUploading(true);
-    try {
-      for (const file of Array.from(files)) {
-        const slot = await createImportUpload({ data: { filename: file.name } });
-        const { error } = await supabase.storage
-          .from("spotify-imports")
-          .uploadToSignedUrl(slot.path, slot.token, file);
-        if (error) throw new Error(error.message);
-        await registerImportJob({ data: { filename: file.name, path: slot.path } });
-      }
-      toast.success(`Queued ${files.length} file${files.length > 1 ? "s" : ""} for import`);
-      void queryClient.invalidateQueries({ queryKey: ["import-jobs"] });
-      // Start processing immediately instead of waiting for the next scheduled run.
-      void runPipelineStep({ data: { step: "import" } })
-        .then(() => queryClient.invalidateQueries())
-        .catch(() => undefined);
-
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Upload failed");
-    } finally {
-      setUploading(false);
-      if (fileInput.current) fileInput.current.value = "";
-    }
-  }
 
   const status = connection.data;
   const stats = pipeline.data;
@@ -181,26 +136,9 @@ function DataPage() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => runStep.mutate("poll")}
-                  disabled={runStep.isPending}
-                >
-                  {runStep.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  Poll now
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => disconnect.mutate()}
-                  disabled={disconnect.isPending}
-                >
-                  <Unplug className="h-4 w-4" /> Disconnect
-                </Button>
+                <span className="rounded-full border border-border/70 bg-elevated/40 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                  Live polling
+                </span>
               </div>
             </div>
           ) : (
@@ -262,26 +200,8 @@ function DataPage() {
                 <Metric label="Genre queue" value={formatNumber(stats.enrichmentPending)} />
               </dl>
               <p className="text-xs text-muted-foreground">
-                Background retries continue until the metadata queue is empty, similar to the live polling loop.
+                Metadata retries keep running in the background until the queue is empty.
               </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => runStep.mutate("enrich")}
-                  disabled={runStep.isPending}
-                >
-                  <Zap className="h-4 w-4" /> Run enrichment batch
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => runStep.mutate("import")}
-                  disabled={runStep.isPending}
-                >
-                  <RefreshCw className="h-4 w-4" /> Process import chunk
-                </Button>
-              </div>
               {status && !status.appleConfigured && (
                 <p className="text-xs text-muted-foreground">Apple Music credentials missing.</p>
               )}
@@ -298,35 +218,9 @@ function DataPage() {
         description="Tempo and key are looked up hourly in the background. Energy, loudness and brightness are measured from Apple preview clips in this browser."
         action={
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => runStep.mutate("audio")}
-              disabled={runStep.isPending}
-            >
-              <Zap className="h-4 w-4" /> Look up tempo
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                if (analysis.running) {
-                  analysis.stop();
-                  return;
-                }
-                void analysis.run({ limit: 10, continuous: true }).then(() => {
-                  void queryClient.invalidateQueries({ queryKey: ["audio-coverage"] });
-                });
-              }}
-            >
-              {analysis.running ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-              {analysis.running ? "Stop analyzing" : "Analyze previews"}
-            </Button>
-
+            <span className="rounded-full border border-border/70 bg-elevated/40 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              Continuous processing
+            </span>
           </div>
         }
       >
@@ -361,103 +255,6 @@ function DataPage() {
       </Panel>
 
 
-      <Panel
-        className="mt-4"
-        title="Extended streaming history import"
-        description="Drop in the Streaming_History_Audio_*.json files from your Spotify data export."
-      >
-        <label
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            void handleFiles(event.dataTransfer.files);
-          }}
-          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-10 text-center transition-colors hover:border-primary/60 hover:bg-elevated/50"
-        >
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            multiple
-            className="hidden"
-            onChange={(event) => void handleFiles(event.target.files)}
-          />
-          {uploading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          ) : (
-            <CloudUpload className="h-6 w-6 text-muted-foreground" />
-          )}
-          <span className="text-sm font-medium">
-            {uploading ? "Uploading…" : "Drop JSON files here or click to browse"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Files are parsed in the background and de-duplicated against live plays.
-          </span>
-        </label>
-
-        <div className="mt-5">
-          {jobs.data?.length ? (
-            <>
-              <p className="mb-3 text-xs text-muted-foreground">
-                {formatNumber(jobs.data.filter((j) => j.status === "completed").length)} of{" "}
-                {formatNumber(jobs.data.length)} files processed ·{" "}
-                {formatNumber(
-                  jobs.data.filter((j) => j.status === "queued" || j.status === "processing")
-                    .length,
-                )}{" "}
-                still in the queue
-              </p>
-            <ul className="divide-y divide-border">
-              {jobs.data.map((job) => (
-                <li key={job.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{job.filename}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {formatDateTime(job.created_at)} ·{" "}
-                      {job.status === "completed" && (job.inserted_rows ?? 0) === 0
-                        ? "no music plays in this file"
-                        : `${formatNumber(job.inserted_rows ?? 0)} inserted / ${formatNumber(
-                            job.processed_rows ?? 0,
-                          )} read of ${formatNumber(job.total_rows ?? 0)} rows`}
-                    </span>
-                    {job.error && (
-                      <span className="mt-1 block text-xs text-destructive">{job.error}</span>
-                    )}
-                  </span>
-
-                  <Badge variant="outline" className={STATUS_TONE[job.status] ?? ""}>
-                    {job.status}
-                  </Badge>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => removeJob.mutate(job.id)}
-                    disabled={removeJob.isPending}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            </>
-
-          ) : (
-            <EmptyState
-              title="No imports yet"
-              hint="Request your extended streaming history from Spotify privacy settings — it arrives as a set of JSON files."
-            />
-          )}
-        </div>
-
-        {coverage.data && coverage.data.totalPlays > 0 && (
-          <p className="mt-4 text-xs text-muted-foreground">
-            History spans {formatDateTime(coverage.data.earliest)} →{" "}
-            {formatDateTime(coverage.data.latest)} ·{" "}
-            {formatNumber(coverage.data.importPlays)} imported and{" "}
-            {formatNumber(coverage.data.livePlays)} live-polled plays.
-          </p>
-        )}
-      </Panel>
     </AppShell>
   );
 }
