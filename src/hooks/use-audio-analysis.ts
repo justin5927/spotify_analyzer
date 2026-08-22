@@ -210,6 +210,17 @@ export function useAudioAnalysis() {
                 });
                 done += 1;
                 setAnalyzed((count) => count + 1);
+                pushLog(
+                  item.name,
+                  [
+                    result.tempo ? `${Math.round(result.tempo)} BPM` : null,
+                    result.songKey,
+                    result.energy != null ? `energy ${result.energy.toFixed(2)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "measured",
+                  true,
+                );
                 saved = true;
                 break;
               } catch (error) {
