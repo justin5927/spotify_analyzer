@@ -175,20 +175,9 @@ function Explore() {
           <span>
             Key on <span className="numeral text-foreground">{formatNumber(coverage.withKey)}</span>
           </span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="ml-auto"
-            disabled={analysis.running}
-            onClick={() => void startAnalysis({ limit: 10 })}
-          >
-            {analysis.running ? "Analyzing…" : "Analyze more previews"}
-          </Button>
         </div>
       )}
-      {analysis.status && (
-        <p className="mt-2 text-xs text-muted-foreground">{analysis.status}</p>
-      )}
+
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Metric</span>
