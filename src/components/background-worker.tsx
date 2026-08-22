@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
-import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
+import { useAudioAnalysis, type AnalysisLogEntry } from "@/hooks/use-audio-analysis";
 import { runPipelineStep } from "@/lib/imports.functions";
 
 type WorkerState = {
@@ -12,6 +12,8 @@ type WorkerState = {
   running: boolean;
   status: string | null;
   lastPollAt: Date | null;
+  /** Newest-first live output from the preview analyzer. */
+  log: AnalysisLogEntry[];
 };
 
 const WorkerContext = createContext<WorkerState>({
@@ -20,6 +22,7 @@ const WorkerContext = createContext<WorkerState>({
   running: false,
   status: null,
   lastPollAt: null,
+  log: [],
 });
 
 export function useBackgroundWorker() {
@@ -121,6 +124,7 @@ export function BackgroundWorker({ children }: { children: ReactNode }) {
         running: analysis.running,
         status: analysis.status,
         lastPollAt,
+        log: analysis.log,
       }}
     >
       {children}
