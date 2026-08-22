@@ -9,19 +9,23 @@ import { RangeProgress } from "@/components/range-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BreakdownBars,
+  FeatureByDow,
   FeatureRangeBars,
   FeatureScatter,
   GenreRadar,
   GenreTempoMatrix,
+  KeyDistribution,
 } from "@/components/feature-charts";
 import { getFeatureExplorer, getFeatureReports } from "@/lib/explore.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatNumber } from "@/lib/format";
 import {
+  CHART_METRICS,
   GROUPS,
   METRICS,
   formatMetric,
   metricDef,
+  type ChartMetricKey,
   type GroupKey,
   type MetricKey,
 } from "@/lib/features";
@@ -75,6 +79,7 @@ function Chip({
 function Explore() {
   const [range, setRange] = useState<RangeKey>("lifetime");
   const [metric, setMetric] = useState<MetricKey>("tempo");
+  const [chartMetric, setChartMetric] = useState<ChartMetricKey>("tempo");
   const [group, setGroup] = useState<GroupKey>("genre");
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const timezone = useMemo(() => browserTimezone(), []);
@@ -101,7 +106,7 @@ function Explore() {
 
 
   const data = reports.data;
-  const def = metricDef(metric);
+  const def = chartMetric === "key" ? { key: "key", label: "Key", unit: "", domain: null, digits: 0 } : metricDef(chartMetric === "tempo" ? "tempo" : metric);
 
   const radarData = useMemo(() => {
     if (!data) return [];
@@ -179,8 +184,19 @@ function Explore() {
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Metric</span>
-        {METRICS.map((entry) => (
-          <Chip key={entry.key} active={metric === entry.key} onClick={() => setMetric(entry.key)}>
+        {CHART_METRICS.map((entry) => (
+          <Chip
+            key={entry.key}
+            active={chartMetric === entry.key}
+            onClick={() => {
+              if (entry.key === "key") {
+                setChartMetric("key");
+                return;
+              }
+              setMetric(entry.key);
+              setChartMetric(entry.key);
+            }}
+          >
             {entry.label}
           </Chip>
         ))}
@@ -241,11 +257,31 @@ function Explore() {
           </div>
 
           <Panel
-            title="Energy vs tempo"
-            description="One dot per track; bigger dots are played more often"
+            title={chartMetric === "key" ? "Key distribution" : `${metricDef(chartMetric === "key" ? metric : chartMetric).label} vs tempo`}
+            description={chartMetric === "key" ? "Most common keys across the selected range" : "One dot per track; bigger dots are played more often"}
           >
-            <FeatureScatter data={data.scatter} />
+            {chartMetric === "key" ? (
+              <KeyDistribution data={data.keyDistribution} />
+            ) : (
+              <FeatureScatter data={data.scatter} metric={chartMetric === "key" ? "energy" : chartMetric} />
+            )}
           </Panel>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Time of day" description="Average feature levels through the day">
+              <FeatureTimeline
+                data={data.featureTimeline}
+                formatLabel={(bucket) => {
+                  const date = new Date(bucket);
+                  if (Number.isNaN(date.getTime())) return bucket;
+                  return date.toLocaleTimeString([], { hour: "numeric" });
+                }}
+              />
+            </Panel>
+            <Panel title="Day of week" description="Average feature levels by weekday">
+              <FeatureByDow data={data.byDow} />
+            </Panel>
+          </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <Panel

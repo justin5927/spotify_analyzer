@@ -177,13 +177,20 @@ export interface ScatterRow {
 }
 
 /** Energy against tempo, one point per track, coloured by top genres. */
-export function FeatureScatter({ data }: { data: ScatterRow[] }) {
-  const points = data.filter((row) => row.tempo !== null && row.energy !== null);
+export function FeatureScatter({
+  data,
+  metric = "energy",
+}: {
+  data: ScatterRow[];
+  metric?: Exclude<MetricKey, "loudness" | "brightness">;
+}) {
+  const valueKey = metric === "tempo" ? "tempo" : metric === "danceability" ? "danceability" : "energy";
+  const points = data.filter((row) => row.tempo !== null && row[valueKey] !== null);
   if (!points.length)
     return (
       <EmptyState
-        title="No tracks with both tempo and energy yet"
-        hint="Energy comes from preview analysis in this browser; tempo from the hourly lookup."
+        title={`No tracks with both tempo and ${metricDef(valueKey).label.toLowerCase()} yet`}
+        hint="Energy and danceability are resolved in the background; tempo is added from the hourly lookup."
       />
     );
 
@@ -222,9 +229,9 @@ export function FeatureScatter({ data }: { data: ScatterRow[] }) {
           />
           <YAxis
             type="number"
-            dataKey="energy"
-            name="Energy"
-            domain={[0, 1]}
+            dataKey={valueKey}
+            name={metricDef(valueKey).label}
+            domain={metricDef(valueKey).domain ?? [0, 1]}
             tickLine={false}
             axisLine={false}
             width={48}
@@ -243,7 +250,12 @@ export function FeatureScatter({ data }: { data: ScatterRow[] }) {
                     ["Artist", point.artistName ?? "—"],
                     ["Genre", point.genre ?? "—"],
                     ["Tempo", `${Math.round(point.tempo ?? 0)} BPM`],
-                    ["Energy", (point.energy ?? 0).toFixed(2)],
+                    [
+                      metricDef(valueKey).label,
+                      valueKey === "tempo"
+                        ? `${Math.round(point.tempo ?? 0)} BPM`
+                        : (point[valueKey] ?? 0).toFixed(metricDef(valueKey).digits),
+                    ],
                     ["Plays", formatNumber(point.plays)],
                   ]}
                 />

@@ -1,4 +1,5 @@
 export type MetricKey = "tempo" | "energy" | "danceability" | "loudness" | "brightness";
+export type ChartMetricKey = MetricKey | "key";
 export type GroupKey = "genre" | "artist" | "decade" | "year" | "hour" | "dow";
 
 export interface MetricDef {
@@ -16,6 +17,11 @@ export const METRICS: MetricDef[] = [
   { key: "danceability", label: "Danceability", unit: "", domain: [0, 1], digits: 2 },
   { key: "loudness", label: "Loudness", unit: "dB", domain: null, digits: 1 },
   { key: "brightness", label: "Brightness", unit: "Hz", domain: null, digits: 0 },
+];
+
+export const CHART_METRICS: Array<MetricDef | { key: "key"; label: "Key"; unit: ""; domain: null; digits: 0 }> = [
+  ...METRICS,
+  { key: "key", label: "Key", unit: "", domain: null, digits: 0 },
 ];
 
 export const GROUPS: { key: GroupKey; label: string }[] = [
