@@ -32,7 +32,28 @@ export function useAudioAnalysis() {
   const cancelled = useRef(false);
 
   const fetchQueue = useServerFn(listAnalysisQueue);
-  const save = useServerFn(saveAudioAnalysis);
+  const saveFn = useServerFn(saveAudioAnalysis);
+
+  /**
+   * The dashboard keeps analyzing across dev reloads and deploys, when the
+   * server function endpoint can briefly 500. Retry once, then treat it as a
+   * transient problem so the measurement is retried later instead of counting
+   * as a bad clip.
+   */
+  const save = useCallback(
+    async (args: Parameters<typeof saveFn>[0]) => {
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          return await saveFn(args);
+        } catch (error) {
+          if (attempt === 2) throw new TransientError(`save failed: ${String(error)}`);
+          await sleep(1500);
+        }
+      }
+      return { saved: false };
+    },
+    [saveFn],
+  );
 
   useEffect(() => {
     return () => {
