@@ -99,16 +99,8 @@ function Explore() {
   const busy = reports.isFetching || explorer.isFetching;
 
 
-  // Keep chipping away at preview analysis while this page is open.
-  const analysis = useAudioAnalysis();
-  const startAnalysis = analysis.run;
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    const timer = window.setTimeout(() => void startAnalysis({ limit: 5 }), 3000);
-    return () => window.clearTimeout(timer);
-  }, [startAnalysis]);
+  // Preview analysis runs in the always-on background worker (authenticated layout).
+
 
   const data = reports.data;
   const def = metricDef(metric);
