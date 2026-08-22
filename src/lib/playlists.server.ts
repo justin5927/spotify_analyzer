@@ -80,7 +80,7 @@ export function unavailablePlaylist(id: string, reason: string): UnavailablePlay
 }
 
 export function playlistTrackTotal(item: SpotifyPlaylistSummaryItem): number {
-  return item.items?.total ?? item.tracks?.total ?? 0;
+  return item.tracks?.total ?? item.items?.total ?? 0;
 }
 
 export function isPlayablePlaylistSummary(

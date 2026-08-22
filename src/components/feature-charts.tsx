@@ -173,6 +173,7 @@ export interface ScatterRow {
   genre: string | null;
   tempo: number | null;
   energy: number | null;
+  danceability?: number | null;
   plays: number;
 }
 
