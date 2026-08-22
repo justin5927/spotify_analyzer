@@ -114,6 +114,14 @@ function Playlists() {
         },
       }),
     onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.message, {
+          description: result.needsReconnect
+            ? "Reconnect Spotify on the Data page to grant playlist permissions."
+            : undefined,
+        });
+        return;
+      }
       toast.success(
         result.count < trackCount
           ? `Created playlist with ${result.count} matching tracks (fewer than the ${trackCount} requested).`

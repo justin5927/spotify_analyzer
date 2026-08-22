@@ -83,6 +83,10 @@ export type PlaylistAnalysis = {
   unavailable?: string | null;
 };
 
+export type BuildPlaylistResult =
+  | { ok: true; playlistId: string; url: string; count: number }
+  | { ok: false; message: string; needsReconnect?: boolean };
+
 export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
@@ -171,15 +175,20 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       limit: z.number().int().min(10).max(100).default(40),
     }),
   )
-  .handler(async ({ data, context }) => {
-    if (data.tempoMin > data.tempoMax) throw new Error("Tempo minimum must be lower than the maximum.");
-    if (data.energyMin > data.energyMax) throw new Error("Energy minimum must be lower than the maximum.");
+  .handler(async ({ data, context }): Promise<BuildPlaylistResult> => {
+    const fail = (message: string, needsReconnect = false): BuildPlaylistResult => ({
+      ok: false,
+      message,
+      needsReconnect,
+    });
+    if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
+    if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
     if (data.danceabilityMin > data.danceabilityMax) {
-      throw new Error("Danceability minimum must be lower than the maximum.");
+      return fail("Danceability minimum must be lower than the maximum.");
     }
 
     const token = await (await import("@/lib/spotify.server")).getValidAccessToken(context.userId);
-    if (!token) throw new Error("Connect your Spotify account first.");
+    if (!token) return fail("Connect your Spotify account first.", true);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: trackRows } = await supabaseAdmin
@@ -238,13 +247,13 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       .slice(0, data.limit);
 
     if (uris.length === 0) {
-      throw new Error("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
+      return fail("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
     }
 
     const profile = (await (await fetch("https://api.spotify.com/v1/me", {
       headers: { Authorization: `Bearer ${token}` },
     })).json()) as { id?: string };
-    if (!profile.id) throw new Error("Spotify user profile is unavailable.");
+    if (!profile.id) return fail("Spotify user profile is unavailable.", true);
 
     const createResponse = await fetch(`https://api.spotify.com/v1/users/${profile.id}/playlists`, {
       method: "POST",
@@ -262,11 +271,12 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     const payload = (await createResponse.json()) as { id?: string; error?: { message?: string } };
     if (!createResponse.ok || !payload.id) {
       if (createResponse.status === 401 || createResponse.status === 403) {
-        throw new Error(
+        return fail(
           "Spotify won't let this app create playlists yet. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+          true,
         );
       }
-      throw new Error(payload.error?.message ?? "Spotify could not create the playlist.");
+      return fail(payload.error?.message ?? "Spotify could not create the playlist.");
     }
 
     const addResponse = await fetch(`https://api.spotify.com/v1/playlists/${payload.id}/tracks`, {
@@ -281,14 +291,16 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     const addPayload = (await addResponse.json()) as { error?: { message?: string } };
     if (!addResponse.ok) {
       if (addResponse.status === 401 || addResponse.status === 403) {
-        throw new Error(
+        return fail(
           "Spotify blocked adding tracks. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+          true,
         );
       }
-      throw new Error(addPayload.error?.message ?? "Spotify could not add the matching tracks.");
+      return fail(addPayload.error?.message ?? "Spotify could not add the matching tracks.");
     }
 
     return {
+      ok: true,
       playlistId: payload.id,
       url: `https://open.spotify.com/playlist/${payload.id}`,
       count: uris.length,
