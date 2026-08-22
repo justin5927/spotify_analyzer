@@ -1,0 +1,1 @@
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'soundmetrics-poll'), schedule => '*/5 * * * *');

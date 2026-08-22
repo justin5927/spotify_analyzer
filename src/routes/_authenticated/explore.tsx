@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
 import { RangeProgress } from "@/components/range-progress";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BreakdownBars,
@@ -16,7 +15,6 @@ import {
   GenreTempoMatrix,
 } from "@/components/feature-charts";
 import { getFeatureExplorer, getFeatureReports } from "@/lib/explore.functions";
-import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatNumber } from "@/lib/format";
 import {
@@ -99,16 +97,8 @@ function Explore() {
   const busy = reports.isFetching || explorer.isFetching;
 
 
-  // Keep chipping away at preview analysis while this page is open.
-  const analysis = useAudioAnalysis();
-  const startAnalysis = analysis.run;
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    const timer = window.setTimeout(() => void startAnalysis({ limit: 5 }), 3000);
-    return () => window.clearTimeout(timer);
-  }, [startAnalysis]);
+  // Preview analysis runs in the always-on background worker (authenticated layout).
+
 
   const data = reports.data;
   const def = metricDef(metric);
@@ -183,20 +173,9 @@ function Explore() {
           <span>
             Key on <span className="numeral text-foreground">{formatNumber(coverage.withKey)}</span>
           </span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="ml-auto"
-            disabled={analysis.running}
-            onClick={() => void startAnalysis({ limit: 10 })}
-          >
-            {analysis.running ? "Analyzing…" : "Analyze more previews"}
-          </Button>
         </div>
       )}
-      {analysis.status && (
-        <p className="mt-2 text-xs text-muted-foreground">{analysis.status}</p>
-      )}
+
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Metric</span>

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { BackgroundWorker } from "@/components/background-worker";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -9,7 +10,11 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) throw redirect({ to: "/auth" });
     return { user: data.user };
   },
-  component: () => <Outlet />,
+  component: () => (
+    <BackgroundWorker>
+      <Outlet />
+    </BackgroundWorker>
+  ),
   // A protected fetch can still 401 if the session expires mid-session; send
   // the user back to sign-in instead of leaving a blank error screen.
   errorComponent: AuthErrorFallback,
