@@ -156,15 +156,30 @@ export async function getValidAccessToken(userId: string): Promise<string | null
   return tokens.access_token;
 }
 
+export class SpotifyRequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "SpotifyRequestError";
+    this.status = status;
+  }
+}
+
 export async function spotifyRequest(path: string, accessToken: string): Promise<unknown> {
   const response = await fetch(`${API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (response.status === 429) {
-    throw new Error(`Spotify rate limited; retry after ${response.headers.get("retry-after")}s`);
+    throw new SpotifyRequestError(
+      `Spotify rate limited; retry after ${response.headers.get("retry-after")}s`,
+      429,
+    );
   }
   if (!response.ok) {
-    throw new Error(`Spotify ${path} failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+    throw new SpotifyRequestError(
+      `Spotify ${path} failed (${response.status}): ${(await response.text()).slice(0, 200)}`,
+      response.status,
+    );
   }
   return response.json();
 }

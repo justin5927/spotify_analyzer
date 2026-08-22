@@ -37,6 +37,7 @@ import { colorFor } from "@/lib/features";
 import {
   analyzePlaylists,
   buildFocusedPlaylist,
+  countFocusedMatches,
   listSpotifyPlaylists,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
@@ -73,10 +74,12 @@ function Playlists() {
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
+  const countMatches = useServerFn(countFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [playlistName, setPlaylistName] = useState("Focused mix");
   const [key, setKey] = useState<string>("Any");
+  const [trackCount, setTrackCount] = useState(50);
   const [tempoMin, setTempoMin] = useState(100);
   const [tempoMax, setTempoMax] = useState(130);
   const [energyMin, setEnergyMin] = useState(0.45);
@@ -107,16 +110,46 @@ function Playlists() {
           danceabilityMin,
           danceabilityMax,
           key: key === "Any" ? undefined : key,
-          limit: 50,
+          limit: trackCount,
         },
       }),
     onSuccess: (result) => {
-      toast.success(`Created playlist with ${result.count} matching tracks.`);
+      toast.success(
+        result.count < trackCount
+          ? `Created playlist with ${result.count} matching tracks (fewer than the ${trackCount} requested).`
+          : `Created playlist with ${result.count} matching tracks.`,
+      );
       window.open(result.url, "_blank", "noopener,noreferrer");
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Could not create the playlist.");
     },
+  });
+
+  const matchCount = useQuery({
+    queryKey: [
+      "focused-matches",
+      tempoMin,
+      tempoMax,
+      energyMin,
+      energyMax,
+      danceabilityMin,
+      danceabilityMax,
+      key,
+    ],
+    queryFn: () =>
+      countMatches({
+        data: {
+          tempoMin,
+          tempoMax,
+          energyMin,
+          energyMax,
+          danceabilityMin,
+          danceabilityMax,
+          ...(key === "Any" ? {} : { key }),
+        },
+      }),
+    staleTime: 60_000,
   });
 
   const filtered = useMemo(() => {
@@ -230,9 +263,38 @@ function Playlists() {
             </div>
           </div>
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <label className="mb-2 block text-xs uppercase tracking-widest text-muted-foreground">
+                Number of tracks
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[10, 25, 50, 75, 100].map((option) => (
+                  <Button
+                    key={option}
+                    type="button"
+                    size="sm"
+                    variant={trackCount === option ? "default" : "outline"}
+                    onClick={() => setTrackCount(option)}
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {matchCount.isLoading
+                  ? "Counting matching tracks…"
+                  : matchCount.data
+                    ? `${formatNumber(matchCount.data.matches)} tracks match these filters${
+                        matchCount.data.matches < trackCount
+                          ? ` — fewer than the ${trackCount} requested`
+                          : ""
+                      }.`
+                    : "Match count unavailable right now."}
+              </p>
+            </div>
             <Button disabled={buildPlaylist.isPending} onClick={() => void buildPlaylist.mutateAsync()}>
-              {buildPlaylist.isPending ? "Creating…" : "Create playlist"}
+              {buildPlaylist.isPending ? "Creating…" : `Create playlist (${trackCount})`}
             </Button>
           </div>
         </Panel>
@@ -278,10 +340,27 @@ function Playlists() {
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState
-              title="No playlists found"
-              hint="If you just granted playlist access, sign out and back in to refresh the Spotify permissions."
-            />
+            <div className="space-y-3">
+              <EmptyState
+                title={
+                  (playlists.data?.probeFailures ?? 0) > 0
+                    ? "Couldn't verify your playlists right now"
+                    : "No playlists found"
+                }
+                hint={
+                  (playlists.data?.probeFailures ?? 0) > 0
+                    ? "Spotify was slow or rate limited while checking your playlists. Retry in a moment."
+                    : playlists.isError
+                      ? "Spotify didn't respond. Retry in a moment."
+                      : "If you just granted playlist access, sign out and back in to refresh the Spotify permissions."
+                }
+              />
+              <div className="flex justify-center">
+                <Button size="sm" variant="outline" onClick={() => void playlists.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => {

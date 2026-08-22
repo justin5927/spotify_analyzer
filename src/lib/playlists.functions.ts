@@ -87,6 +87,10 @@ export type PlaylistListResult = {
   playlists: PlaylistSummary[];
   /** True when the stored Spotify token was issued without the playlist scopes. */
   needsReconnect: boolean;
+  /** Playlists whose accessibility probe failed for transient reasons (rate limits, 5xx). */
+  probeFailures?: number;
+  /** How many playlists Spotify returned before filtering. */
+  fetched?: number;
 };
 
 /** The playlists on the signed-in Spotify account, owned and followed. */
@@ -138,12 +142,12 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
       if (!page.next) break;
     }
 
-    // Drop anything Spotify won't serve to apps so the picker only shows analyzable playlists.
+    // Drop only what Spotify explicitly refuses; transient probe failures keep the playlist.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
-    const accessible = await filterAccessiblePlaylists(out, (id) =>
+    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, (id) =>
       spotifyRequest(`/playlists/${id}/tracks?limit=1&fields=total`, token),
     );
-    return { playlists: accessible, needsReconnect: false };
+    return { playlists: accessible, needsReconnect: false, probeFailures, fetched: out.length };
   });
 
 /**
@@ -290,6 +294,64 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       count: uris.length,
     };
   });
+
+/** How many measured tracks currently satisfy the mix filters (no Spotify write). */
+export const countFocusedMatches = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    z.object({
+      tempoMin: z.number().min(50).max(220),
+      tempoMax: z.number().min(50).max(220),
+      energyMin: z.number().min(0).max(1),
+      energyMax: z.number().min(0).max(1),
+      danceabilityMin: z.number().min(0).max(1),
+      danceabilityMax: z.number().min(0).max(1),
+      key: z.string().trim().optional(),
+    }),
+  )
+  .handler(async ({ data }): Promise<{ matches: number }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: trackRows } = await supabaseAdmin
+      .from("tracks")
+      .select("isrc")
+      .not("isrc", "is", null)
+      .limit(20000);
+
+    const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
+    let matches = 0;
+
+    for (let i = 0; i < isrcs.length; i += 300) {
+      const { data: rows } = await supabaseAdmin
+        .from("track_enrichment")
+        .select("isrc, tempo, energy, danceability, song_key")
+        .in("isrc", isrcs.slice(i, i + 300));
+
+      for (const row of rows ?? []) {
+        const ok = matchesAudioProfile(
+          {
+            tempo: row.tempo === null ? null : Number(row.tempo),
+            energy: row.energy === null ? null : Number(row.energy),
+            danceability: row.danceability === null ? null : Number(row.danceability),
+            songKey: row.song_key ?? null,
+          },
+          {
+            tempoMin: data.tempoMin,
+            tempoMax: data.tempoMax,
+            energyMin: data.energyMin,
+            energyMax: data.energyMax,
+            danceabilityMin: data.danceabilityMin,
+            danceabilityMax: data.danceabilityMax,
+            key: data.key ?? null,
+          },
+        );
+        if (ok) matches += 1;
+      }
+    }
+
+    return { matches };
+  });
+
+
 
 export const analyzePlaylists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
