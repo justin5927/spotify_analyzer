@@ -6,7 +6,6 @@ import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
 import { RangePicker } from "@/components/range-picker";
 import { RangeProgress } from "@/components/range-progress";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BreakdownBars,
@@ -16,7 +15,6 @@ import {
   GenreTempoMatrix,
 } from "@/components/feature-charts";
 import { getFeatureExplorer, getFeatureReports } from "@/lib/explore.functions";
-import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatNumber } from "@/lib/format";
 import {
