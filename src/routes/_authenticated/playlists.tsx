@@ -263,9 +263,38 @@ function Playlists() {
             </div>
           </div>
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <label className="mb-2 block text-xs uppercase tracking-widest text-muted-foreground">
+                Number of tracks
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[10, 25, 50, 75, 100].map((option) => (
+                  <Button
+                    key={option}
+                    type="button"
+                    size="sm"
+                    variant={trackCount === option ? "default" : "outline"}
+                    onClick={() => setTrackCount(option)}
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {matchCount.isLoading
+                  ? "Counting matching tracks…"
+                  : matchCount.data
+                    ? `${formatNumber(matchCount.data.matches)} tracks match these filters${
+                        matchCount.data.matches < trackCount
+                          ? ` — fewer than the ${trackCount} requested`
+                          : ""
+                      }.`
+                    : "Match count unavailable right now."}
+              </p>
+            </div>
             <Button disabled={buildPlaylist.isPending} onClick={() => void buildPlaylist.mutateAsync()}>
-              {buildPlaylist.isPending ? "Creating…" : "Create playlist"}
+              {buildPlaylist.isPending ? "Creating…" : `Create playlist (${trackCount})`}
             </Button>
           </div>
         </Panel>
