@@ -189,19 +189,34 @@ function Overview() {
                       <Link
                         to="/tracks/$trackId"
                         params={{ trackId: track.trackId }}
-                        className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
+                        className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
                       >
                         <span className="numeral w-4 shrink-0 text-xs text-muted-foreground">
                           {index + 1}
                         </span>
+                        {track.image ? (
+                          <img
+                            src={track.image}
+                            alt={track.name}
+                            loading="lazy"
+                            className="h-10 w-10 shrink-0 rounded-md object-cover shadow-sm"
+                          />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-elevated">
+                            <Music4 className="h-4 w-4 text-muted-foreground" />
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{track.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {track.artistName}
                           </span>
                         </span>
-                        <span className="numeral shrink-0 text-xs text-muted-foreground">
-                          {formatNumber(track.plays)}
+                        <span className="flex flex-col items-end gap-0.5 pl-2">
+                          <span className="numeral rounded-full bg-elevated px-2 py-0.5 text-xs font-medium text-foreground">
+                            {formatNumber(track.plays)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">plays</span>
                         </span>
                       </Link>
                     </li>
@@ -215,7 +230,7 @@ function Overview() {
                       <Link
                         to="/artists/$artistName"
                         params={{ artistName: artist.name }}
-                        className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
+                        className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
                       >
                         <span className="numeral w-4 shrink-0 text-xs text-muted-foreground">
                           {index + 1}
@@ -225,16 +240,24 @@ function Overview() {
                             src={artist.image}
                             alt={artist.name}
                             loading="lazy"
-                            className="h-9 w-9 shrink-0 rounded-full object-cover"
+                            className="h-10 w-10 shrink-0 rounded-full object-cover shadow-sm"
                           />
                         ) : (
-                          <span className="h-9 w-9 shrink-0 rounded-full bg-elevated" />
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-elevated">
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                          </span>
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{artist.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
-                            {formatNumber(artist.plays)} plays
+                            {formatNumber(artist.tracks)} tracks
                           </span>
+                        </span>
+                        <span className="flex flex-col items-end gap-0.5 pl-2">
+                          <span className="numeral rounded-full bg-elevated px-2 py-0.5 text-xs font-medium text-foreground">
+                            {formatNumber(artist.plays)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">plays</span>
                         </span>
                       </Link>
                     </li>
