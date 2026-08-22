@@ -227,6 +227,41 @@ function DataPage() {
               Polling, imports and catalog enrichment also keep running on the server when the app
               is closed; tempo measurement needs an open tab.
             </p>
+
+            <div className="mt-4 border-t border-border/60 pt-3">
+              <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                Analyzer output
+              </p>
+              {worker.log.length === 0 ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Waiting for the first clip of this session…
+                </p>
+              ) : (
+                <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto pr-1 font-mono text-[11px]">
+                  {worker.log.map((entry) => (
+                    <li key={entry.id} className="flex items-baseline gap-2">
+                      <span className="shrink-0 text-muted-foreground">
+                        {entry.at.toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        })}
+                      </span>
+                      <span className="truncate text-foreground/90">{entry.name}</span>
+                      <span
+                        className={
+                          entry.ok
+                            ? "ml-auto shrink-0 text-primary"
+                            : "ml-auto shrink-0 text-destructive"
+                        }
+                      >
+                        {entry.detail}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
 

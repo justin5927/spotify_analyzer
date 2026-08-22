@@ -23,11 +23,29 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * open. Decoding needs the browser audio engine, so this can only run here —
  * tempo and key still arrive on their own via the hourly background job.
  */
+export type AnalysisLogEntry = {
+  id: string;
+  at: Date;
+  name: string;
+  detail: string;
+  ok: boolean;
+};
+
+const MAX_LOG = 40;
+
 export function useAudioAnalysis() {
   const [running, setRunning] = useState(false);
   const [analyzed, setAnalyzed] = useState(0);
   const [failed, setFailed] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
+  const [log, setLog] = useState<AnalysisLogEntry[]>([]);
+
+  const pushLog = useCallback((name: string, detail: string, ok: boolean) => {
+    setLog((entries) =>
+      [{ id: crypto.randomUUID(), at: new Date(), name, detail, ok }, ...entries].slice(0, MAX_LOG),
+    );
+  }, []);
+
   const workerRef = useRef<Worker | null>(null);
   const cancelled = useRef(false);
 
@@ -192,6 +210,17 @@ export function useAudioAnalysis() {
                 });
                 done += 1;
                 setAnalyzed((count) => count + 1);
+                pushLog(
+                  item.name,
+                  [
+                    result.tempo ? `${Math.round(result.tempo)} BPM` : null,
+                    result.songKey,
+                    result.energy != null ? `energy ${result.energy.toFixed(2)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "measured",
+                  true,
+                );
                 saved = true;
                 break;
               } catch (error) {
@@ -212,9 +241,11 @@ export function useAudioAnalysis() {
             if (lastError instanceof TransientError) {
               // Apple/proxy problem, not a bad clip — leave it pending for later.
               deferred.add(item.isrc);
+              pushLog(item.name, "deferred — network hiccup", false);
             } else {
               errors += 1;
               setFailed((count) => count + 1);
+              pushLog(item.name, "unreadable clip", false);
               await save({ data: { isrc: item.isrc, result: null, failed: true } }).catch(
                 () => {},
               );
@@ -242,12 +273,12 @@ export function useAudioAnalysis() {
         setRunning(false);
       }
     },
-    [fetchQueue, measureOnce, running, save],
+    [fetchQueue, measureOnce, pushLog, running, save],
   );
 
   const stop = useCallback(() => {
     cancelled.current = true;
   }, []);
 
-  return { run, stop, running, analyzed, failed, status };
+  return { run, stop, running, analyzed, failed, status, log };
 }
