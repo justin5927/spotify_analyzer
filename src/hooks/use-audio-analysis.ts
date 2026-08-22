@@ -23,11 +23,29 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * open. Decoding needs the browser audio engine, so this can only run here —
  * tempo and key still arrive on their own via the hourly background job.
  */
+export type AnalysisLogEntry = {
+  id: string;
+  at: Date;
+  name: string;
+  detail: string;
+  ok: boolean;
+};
+
+const MAX_LOG = 40;
+
 export function useAudioAnalysis() {
   const [running, setRunning] = useState(false);
   const [analyzed, setAnalyzed] = useState(0);
   const [failed, setFailed] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
+  const [log, setLog] = useState<AnalysisLogEntry[]>([]);
+
+  const pushLog = useCallback((name: string, detail: string, ok: boolean) => {
+    setLog((entries) =>
+      [{ id: crypto.randomUUID(), at: new Date(), name, detail, ok }, ...entries].slice(0, MAX_LOG),
+    );
+  }, []);
+
   const workerRef = useRef<Worker | null>(null);
   const cancelled = useRef(false);
 
