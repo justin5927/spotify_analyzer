@@ -74,10 +74,12 @@ function Playlists() {
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
+  const countMatches = useServerFn(countFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [playlistName, setPlaylistName] = useState("Focused mix");
   const [key, setKey] = useState<string>("Any");
+  const [trackCount, setTrackCount] = useState(50);
   const [tempoMin, setTempoMin] = useState(100);
   const [tempoMax, setTempoMax] = useState(130);
   const [energyMin, setEnergyMin] = useState(0.45);
