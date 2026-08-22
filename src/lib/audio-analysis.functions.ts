@@ -66,7 +66,8 @@ export const listAnalysisQueue = createServerFn({ method: "POST" })
 export const saveAudioAnalysis = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: { result: AnalysisPayload | null; isrc: string; failed?: boolean }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<{ saved: boolean; error?: string }> => {
+   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.failed || !data.result) {
@@ -111,6 +112,11 @@ export const saveAudioAnalysis = createServerFn({ method: "POST" })
 
     await supabaseAdmin.from("track_enrichment").update(patch).eq("isrc", data.isrc);
     return { saved: true };
+   } catch (error) {
+    // The browser lane runs continuously; a storage hiccup must not 500 the tab.
+    console.error("[saveAudioAnalysis]", error);
+    return { saved: false, error: error instanceof Error ? error.message : String(error) };
+   }
   });
 
 /**
