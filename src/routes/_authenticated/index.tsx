@@ -142,66 +142,73 @@ function Overview() {
             </Panel>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4">
             <Panel
               title="Clock"
               description={`Plays by hour · ${timezone}`}
-              className="xl:col-span-2"
             >
               <HourHistogram data={data.hours} />
-            </Panel>
-
-            <Panel
-              title="Top tracks"
-              description="Most played in range"
-              action={
-                <Link
-                  to="/library"
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  View all
-                </Link>
-              }
-            >
-              <ol className="space-y-2">
-                {data.topTracks.slice(0, 8).map((track, index) => (
-                  <li key={track.trackId}>
-                    <Link
-                      to="/tracks/$trackId"
-                      params={{ trackId: track.trackId }}
-                      className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
-                    >
-                      <span className="numeral w-4 shrink-0 text-xs text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{track.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {track.artistName}
-                        </span>
-                      </span>
-                      <span className="numeral shrink-0 text-xs text-muted-foreground">
-                        {formatNumber(track.plays)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-                {!data.topTracks.length && <EmptyState title="Nothing played yet" />}
-              </ol>
             </Panel>
           </div>
 
           <div className="mt-4">
             <Panel
-              title="Top artists"
+              title="Top tracks & artists"
               description="Most played in range"
               action={
-                <Link to="/library" className="text-xs font-medium text-primary hover:underline">
-                  View all
-                </Link>
+                <div className="inline-flex rounded-lg bg-elevated p-1">
+                  <button
+                    type="button"
+                    onClick={() => setTab("tracks")}
+                    className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                      tab === "tracks"
+                        ? "bg-surface text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Tracks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab("artists")}
+                    className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                      tab === "artists"
+                        ? "bg-surface text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Artists
+                  </button>
+                </div>
               }
             >
-              {data.topArtists.length ? (
+              {tab === "tracks" ? (
+                <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  {data.topTracks.slice(0, 8).map((track, index) => (
+                    <li key={track.trackId}>
+                      <Link
+                        to="/tracks/$trackId"
+                        params={{ trackId: track.trackId }}
+                        className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
+                      >
+                        <span className="numeral w-4 shrink-0 text-xs text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm">{track.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {track.artistName}
+                          </span>
+                        </span>
+                        <span className="numeral shrink-0 text-xs text-muted-foreground">
+                          {formatNumber(track.plays)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                  {!data.topTracks.length && <EmptyState title="Nothing played yet" />}
+                </ol>
+              ) : data.topArtists.length ? (
                 <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   {data.topArtists.slice(0, 8).map((artist, index) => (
                     <li key={`${artist.artistId ?? artist.name}-${index}`}>
