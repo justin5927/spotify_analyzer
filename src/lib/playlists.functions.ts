@@ -165,8 +165,8 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     z.object({
       name: z.string().min(1).max(80),
       description: z.string().max(240).optional(),
-      tempoMin: z.number().min(50).max(220),
-      tempoMax: z.number().min(50).max(220),
+      tempoMin: z.number().min(0).max(300),
+      tempoMax: z.number().min(0).max(300),
       energyMin: z.number().min(0).max(1),
       energyMax: z.number().min(0).max(1),
       danceabilityMin: z.number().min(0).max(1),
@@ -312,8 +312,8 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(
     z.object({
-      tempoMin: z.number().min(50).max(220),
-      tempoMax: z.number().min(50).max(220),
+      tempoMin: z.number().min(0).max(300),
+      tempoMax: z.number().min(0).max(300),
       energyMin: z.number().min(0).max(1),
       energyMax: z.number().min(0).max(1),
       danceabilityMin: z.number().min(0).max(1),
