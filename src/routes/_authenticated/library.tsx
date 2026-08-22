@@ -80,8 +80,8 @@ function Library() {
           />
         </div>
       ) : (
-        <div className="mt-6">
-          <Panel>
+        <div className="mt-6 grid gap-4 xl:grid-cols-3">
+          <Panel className="xl:col-span-2" title="Top tracks" description="Most played in range">
             {data?.topTracks.length ? (
               <ol className="divide-y divide-border">
                 {data.topTracks.map((track, index) => (
@@ -118,8 +118,51 @@ function Library() {
               <EmptyState title="No tracks in this range" />
             )}
           </Panel>
+
+          <Panel title="Top artists" description="Most played in range">
+            {data?.topArtists.length ? (
+              <ol className="divide-y divide-border">
+                {data.topArtists.map((artist, index) => (
+                  <li key={`${artist.artistId ?? artist.name}-${index}`}>
+                    <Link
+                      to="/artists/$artistName"
+                      params={{ artistName: artist.name }}
+                      className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-elevated"
+                    >
+                      <span className="numeral w-6 shrink-0 text-xs text-muted-foreground">
+                        {index + 1}
+                      </span>
+                      {artist.image ? (
+                        <img
+                          src={artist.image}
+                          alt={artist.name}
+                          loading="lazy"
+                          className="h-10 w-10 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="h-10 w-10 shrink-0 rounded-full bg-elevated" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{artist.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {formatNumber(artist.tracks)} tracks ·{" "}
+                          {formatListeningTime(artist.msPlayed)}
+                        </span>
+                      </span>
+                      <span className="numeral shrink-0 text-sm">
+                        {formatNumber(artist.plays)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState title="No artists in this range" />
+            )}
+          </Panel>
         </div>
       )}
+
     </AppShell>
   );
 }

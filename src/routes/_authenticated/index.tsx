@@ -187,6 +187,55 @@ function Overview() {
               </ol>
             </Panel>
           </div>
+
+          <div className="mt-4">
+            <Panel
+              title="Top artists"
+              description="Most played in range"
+              action={
+                <Link to="/library" className="text-xs font-medium text-primary hover:underline">
+                  View all
+                </Link>
+              }
+            >
+              {data.topArtists.length ? (
+                <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  {data.topArtists.slice(0, 8).map((artist, index) => (
+                    <li key={`${artist.artistId ?? artist.name}-${index}`}>
+                      <Link
+                        to="/artists/$artistName"
+                        params={{ artistName: artist.name }}
+                        className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
+                      >
+                        <span className="numeral w-4 shrink-0 text-xs text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        {artist.image ? (
+                          <img
+                            src={artist.image}
+                            alt={artist.name}
+                            loading="lazy"
+                            className="h-9 w-9 shrink-0 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="h-9 w-9 shrink-0 rounded-full bg-elevated" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm">{artist.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {formatNumber(artist.plays)} plays
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <EmptyState title="No artists in this range" />
+              )}
+            </Panel>
+          </div>
+
         </>
       ) : null}
     </AppShell>
