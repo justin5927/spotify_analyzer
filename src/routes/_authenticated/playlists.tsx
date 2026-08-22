@@ -340,10 +340,27 @@ function Playlists() {
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState
-              title="No playlists found"
-              hint="If you just granted playlist access, sign out and back in to refresh the Spotify permissions."
-            />
+            <div className="space-y-3">
+              <EmptyState
+                title={
+                  (playlists.data?.probeFailures ?? 0) > 0
+                    ? "Couldn't verify your playlists right now"
+                    : "No playlists found"
+                }
+                hint={
+                  (playlists.data?.probeFailures ?? 0) > 0
+                    ? "Spotify was slow or rate limited while checking your playlists. Retry in a moment."
+                    : playlists.isError
+                      ? "Spotify didn't respond. Retry in a moment."
+                      : "If you just granted playlist access, sign out and back in to refresh the Spotify permissions."
+                }
+              />
+              <div className="flex justify-center">
+                <Button size="sm" variant="outline" onClick={() => void playlists.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => {
