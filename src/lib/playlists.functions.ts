@@ -141,7 +141,7 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
     // Drop anything Spotify won't serve to apps so the picker only shows analyzable playlists.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
     const accessible = await filterAccessiblePlaylists(out, (id) =>
-      spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token),
+      spotifyRequest(`/playlists/${id}/tracks?limit=1&fields=total`, token),
     );
     return { playlists: accessible, needsReconnect: false };
   });
@@ -180,8 +180,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: trackRows } = await supabaseAdmin
       .from("tracks")
-      .select("isrc, spotify_uri")
-      .not("spotify_uri", "is", null)
+      .select("track_id, isrc, spotify_uri")
       .not("isrc", "is", null)
       .limit(20000);
 
@@ -229,7 +228,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
         ) {
           return null;
         }
-        return track.spotify_uri;
+        return track.spotify_uri ?? (track.track_id ? `spotify:track:${track.track_id}` : null);
       })
       .filter((value): value is string => Boolean(value))
       .slice(0, data.limit);
@@ -318,7 +317,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
 
         for (let offset = 0; offset < 2000; offset += 100) {
           const page = (await spotifyRequest(
-            `/playlists/${playlistId}/items?limit=100&offset=${offset}&fields=next,items(item(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
+            `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
             token,
           )) as {
             next?: string | null;
