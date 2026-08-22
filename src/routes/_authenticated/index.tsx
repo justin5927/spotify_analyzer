@@ -13,7 +13,7 @@ import { getDashboard } from "@/lib/stats.functions";
 import { getCoverage } from "@/lib/stats.functions";
 import { browserTimezone, resolveRange, type RangeKey } from "@/lib/ranges";
 import { formatClock, formatListeningTime, formatNumber } from "@/lib/format";
-import { useAudioAnalysis } from "@/hooks/use-audio-analysis";
+
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
