@@ -1,11 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
 import { Panel } from "@/components/panel";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  createImportUpload,
+  listImportJobs,
+  registerImportJob,
+} from "@/lib/imports.functions";
 import { getPipelineStatus } from "@/lib/stats.functions";
 import { getAudioCoverage } from "@/lib/audio-analysis.functions";
-import { formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 
 export const Route = createFileRoute("/_authenticated/data")({
@@ -28,6 +45,10 @@ export const Route = createFileRoute("/_authenticated/data")({
 });
 
 function DataPage() {
+  const queryClient = useQueryClient();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
   const pipeline = useQuery({
     queryKey: ["pipeline"],
     queryFn: () => getPipelineStatus(),
@@ -40,29 +61,143 @@ function DataPage() {
     refetchInterval: 30000,
   });
 
+  const jobs = useQuery({
+    queryKey: ["import-jobs"],
+    queryFn: () => listImportJobs(),
+    refetchInterval: 6000,
+  });
+
+  const uploadJson = useMutation({
+    mutationFn: async (files: FileList | null) => {
+      if (!files?.length) return;
+      for (const file of Array.from(files)) {
+        const slot = await createImportUpload({ data: { filename: file.name } });
+        const result = await supabase.storage.from("spotify-imports").uploadToSignedUrl(
+          slot.path,
+          slot.token,
+          file,
+        );
+        if (result.error) throw new Error(result.error.message);
+        await registerImportJob({ data: { filename: file.name, path: slot.path } });
+      }
+    },
+    onSuccess: () => {
+      toast.success("Spotify JSON files queued for import");
+      void queryClient.invalidateQueries({ queryKey: ["import-jobs"] });
+      if (fileInput.current) fileInput.current.value = "";
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Import failed"),
+    onSettled: () => setUploading(false),
+  });
+
   const stats = pipeline.data;
   const queuedForMetadata = stats ? stats.metadataPending + stats.enrichmentPending : 0;
   const processedMetadata = stats ? stats.enrichmentResolved : 0;
   const audioQueued = audioCoverage.data ? audioCoverage.data.tempoQueued : 0;
 
+  async function handleFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(true);
+    await uploadJson.mutateAsync(files);
+  }
+
   return (
     <AppShell>
       <h1 className="text-2xl font-bold sm:text-3xl">Data & pipeline</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Continuously pulling Spotify history and enriching it in the background.
+        Continuously pulling recent Spotify plays and enriching them in the background.
       </p>
 
-      <Panel className="mt-6" title="Extended Spotify history" description="Current inputs and what the pipeline is pulling in the background.">
+      <Panel className="mt-6" title="Extended Spotify history" description="Add your Spotify JSON export or let live polling keep filling in recent plays.">
         <div className="space-y-4">
           <div className="rounded-lg border border-border/70 bg-elevated/40 p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Current inputs</p>
             <ul className="mt-3 space-y-2 text-sm text-foreground/90">
-              <li>• Spotify listening history: timestamps, track IDs, and play metadata.</li>
-              <li>• Spotify track metadata: artist, album, duration, popularity, and ISRC where available.</li>
+              <li>• Spotify listening history: timestamps, track IDs, and recent play metadata.</li>
+              <li>• Spotify JSON exports: historical extended streaming history from your export files.</li>
               <li>• Apple catalog enrichment: ISRC-based genre and catalog metadata lookup.</li>
               <li>• Audio preview analysis: tempo, key, loudness, brightness, and other feature extraction.</li>
             </ul>
           </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                void handleFiles(event.dataTransfer.files);
+              }}
+              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-6 text-center transition-colors hover:border-primary/60 hover:bg-elevated/50"
+            >
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/json,.json"
+                multiple
+                className="hidden"
+                onChange={(event) => void handleFiles(event.target.files)}
+              />
+              <span className="text-sm font-medium">
+                {uploading ? "Uploading…" : "Add Spotify JSON files"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Drop your Streaming_History_Audio_*.json exports here or click to browse.
+              </span>
+            </label>
+
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  How to get export
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Request your Spotify extended history</DialogTitle>
+                  <DialogDescription>
+                    Spotify usually sends the export in a few hours to a couple of days, depending on the queue and your account size.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <ol className="list-decimal space-y-2 pl-5 text-foreground/90">
+                    <li>Open Spotify and go to your account privacy settings.</li>
+                    <li>Request your extended streaming history export.</li>
+                    <li>Wait for Spotify to email you a download link.</li>
+                    <li>Download the JSON files and upload them here.</li>
+                  </ol>
+
+                  <div className="rounded-md border border-border/70 bg-elevated/40 p-3">
+                    <p className="font-medium text-foreground">Typical wait</p>
+                    <p className="mt-1">
+                      Roughly 1–7 days, sometimes faster for smaller exports, sometimes slower if Spotify is backed up.
+                    </p>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {jobs.data && jobs.data.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Recent imports</p>
+              <ul className="space-y-2 text-sm">
+                {jobs.data.slice(0, 3).map((job) => (
+                  <li key={job.id} className="rounded-md border border-border/70 bg-elevated/30 px-3 py-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="truncate font-medium">{job.filename}</span>
+                      <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                        {job.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {formatDateTime(job.created_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Metric label="Resolved" value={formatNumber(processedMetadata)} />
@@ -77,6 +212,10 @@ function DataPage() {
               {formatNumber(stats.metadataPending + stats.enrichmentPending)} waiting to be enriched.
             </p>
           )}
+
+          <p className="text-xs text-muted-foreground">
+            Continuous polling only keeps recent plays moving forward after the app is connected; imported JSONs are how you backfill older history.
+          </p>
         </div>
       </Panel>
     </AppShell>
