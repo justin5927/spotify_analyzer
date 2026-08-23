@@ -66,8 +66,15 @@ export const getSpotifyConnection = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .maybeSingle();
 
+    const { SPOTIFY_SCOPES } = await import("@/lib/spotify.server");
+    const granted = new Set((data?.scope ?? "").split(/\s+/).filter(Boolean));
+    const missingScopes = SPOTIFY_SCOPES.split(" ").filter((scope) => !granted.has(scope));
+
     return {
       connected: Boolean(data),
+      missingScopes,
+      canModifyPlaylists:
+        granted.has("playlist-modify-private") && granted.has("playlist-modify-public"),
       displayName: data?.display_name ?? data?.spotify_user_id ?? null,
       email: data?.email ?? null,
       connectedAt: data?.updated_at ?? null,
