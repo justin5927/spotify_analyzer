@@ -114,6 +114,7 @@ function Playlists() {
           danceabilityMax,
           key: key === "Any" ? undefined : key,
           limit: trackCount,
+          ...(order.length > 0 ? { uris: order.slice(0, 100) } : {}),
         },
       }),
     onSuccess: (result) => {
@@ -131,11 +132,7 @@ function Playlists() {
         });
         return;
       }
-      toast.success(
-        result.count < trackCount
-          ? `Created playlist with ${result.count} matching tracks (fewer than the ${trackCount} requested).`
-          : `Created playlist with ${result.count} matching tracks.`,
-      );
+      toast.success(`Created playlist with ${result.count} tracks.`);
       window.open(result.url, "_blank", "noopener,noreferrer");
     },
     onError: (error) => {
