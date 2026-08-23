@@ -173,6 +173,8 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       danceabilityMax: z.number().min(0).max(1),
       key: z.string().trim().optional(),
       limit: z.number().int().min(10).max(100).default(40),
+      /** Explicit ordered track URIs picked in the app; skips filter matching. */
+      uris: z.array(z.string().min(1).max(120)).min(1).max(100).optional(),
     }),
   )
   .handler(async ({ data, context }): Promise<BuildPlaylistResult> => {
@@ -181,21 +183,27 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       message,
       needsReconnect,
     });
-    if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
-    if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
-    if (data.danceabilityMin > data.danceabilityMax) {
-      return fail("Danceability minimum must be lower than the maximum.");
+    if (!data.uris) {
+      if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
+      if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
+      if (data.danceabilityMin > data.danceabilityMax) {
+        return fail("Danceability minimum must be lower than the maximum.");
+      }
     }
 
     const token = await (await import("@/lib/spotify.server")).getValidAccessToken(context.userId);
     if (!token) return fail("Connect your Spotify account first.", true);
 
+    let uris: string[] = data.uris ?? [];
+
+    if (!data.uris) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: trackRows } = await supabaseAdmin
       .from("tracks")
       .select("track_id, isrc, spotify_uri")
       .not("isrc", "is", null)
       .limit(20000);
+
 
     const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
     const featureMap = new Map<string, { tempo: number | null; energy: number | null; danceability: number | null; songKey: string | null }>();
@@ -216,7 +224,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       }
     }
 
-    const uris = (trackRows ?? [])
+    uris = (trackRows ?? [])
       .map((track) => {
         const feature = track.isrc ? featureMap.get(track.isrc) : null;
         if (!feature) return null;
@@ -245,10 +253,12 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       })
       .filter((value): value is string => Boolean(value))
       .slice(0, data.limit);
+    }
 
     if (uris.length === 0) {
       return fail("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
     }
+
 
     const createResponse = await fetch("https://api.spotify.com/v1/me/playlists", {
       method: "POST",
@@ -545,4 +555,101 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
     }
 
     return results;
+  });
+
+export type FocusedCandidate = {
+  trackId: string;
+  uri: string;
+  name: string;
+  artistName: string | null;
+  albumImage: string | null;
+  tempo: number | null;
+  energy: number | null;
+  danceability: number | null;
+  songKey: string | null;
+};
+
+/** The measured tracks matching the mix filters, for in-app selection and ordering. */
+export const previewFocusedMatches = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    z.object({
+      tempoMin: z.number().min(0).max(300),
+      tempoMax: z.number().min(0).max(300),
+      energyMin: z.number().min(0).max(1),
+      energyMax: z.number().min(0).max(1),
+      danceabilityMin: z.number().min(0).max(1),
+      danceabilityMax: z.number().min(0).max(1),
+      key: z.string().trim().optional(),
+      limit: z.number().int().min(1).max(200).default(200),
+    }),
+  )
+  .handler(async ({ data }): Promise<{ candidates: FocusedCandidate[]; total: number }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: trackRows } = await supabaseAdmin
+      .from("tracks")
+      .select("track_id, isrc, spotify_uri, name, artist_name, album_image_url")
+      .not("isrc", "is", null)
+      .limit(20000);
+
+    const rows = trackRows ?? [];
+    const isrcs = [...new Set(rows.map((row) => row.isrc).filter(Boolean) as string[])];
+    const featureMap = new Map<
+      string,
+      { tempo: number | null; energy: number | null; danceability: number | null; songKey: string | null }
+    >();
+
+    for (let i = 0; i < isrcs.length; i += 300) {
+      const { data: chunk } = await supabaseAdmin
+        .from("track_enrichment")
+        .select("isrc, tempo, energy, danceability, song_key")
+        .in("isrc", isrcs.slice(i, i + 300));
+      for (const row of chunk ?? []) {
+        featureMap.set(row.isrc, {
+          tempo: row.tempo === null ? null : Number(row.tempo),
+          energy: row.energy === null ? null : Number(row.energy),
+          danceability: row.danceability === null ? null : Number(row.danceability),
+          songKey: row.song_key ?? null,
+        });
+      }
+    }
+
+    const filters = {
+      tempoMin: data.tempoMin,
+      tempoMax: data.tempoMax,
+      energyMin: data.energyMin,
+      energyMax: data.energyMax,
+      danceabilityMin: data.danceabilityMin,
+      danceabilityMax: data.danceabilityMax,
+      key: data.key ?? null,
+    };
+
+    const candidates: FocusedCandidate[] = [];
+    let total = 0;
+    const seen = new Set<string>();
+
+    for (const row of rows) {
+      const feature = row.isrc ? featureMap.get(row.isrc) : null;
+      if (!feature) continue;
+      if (!matchesAudioProfile(feature, filters)) continue;
+      const uri = row.spotify_uri ?? (row.track_id ? `spotify:track:${row.track_id}` : null);
+      if (!uri || seen.has(uri)) continue;
+      seen.add(uri);
+      total += 1;
+      if (candidates.length >= data.limit) continue;
+      candidates.push({
+        trackId: row.track_id,
+        uri,
+        name: row.name ?? "Unknown track",
+        artistName: row.artist_name ?? null,
+        albumImage: row.album_image_url ?? null,
+        tempo: feature.tempo,
+        energy: feature.energy,
+        danceability: feature.danceability,
+        songKey: feature.songKey,
+      });
+    }
+
+    candidates.sort((a, b) => (b.tempo ?? 0) - (a.tempo ?? 0));
+    return { candidates, total };
   });

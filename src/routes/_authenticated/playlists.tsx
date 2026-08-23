@@ -39,6 +39,8 @@ import {
   buildFocusedPlaylist,
   countFocusedMatches,
   listSpotifyPlaylists,
+  previewFocusedMatches,
+  type FocusedCandidate,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
 
@@ -76,7 +78,11 @@ function Playlists() {
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
   const countMatches = useServerFn(countFocusedMatches);
+  const previewMatches = useServerFn(previewFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
+  /** Ordered URIs of the songs picked for the new playlist. */
+  const [order, setOrder] = useState<string[]>([]);
+  const [dragUri, setDragUri] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [playlistName, setPlaylistName] = useState("Focused mix");
   const [key, setKey] = useState<string>("Any");
@@ -112,6 +118,7 @@ function Playlists() {
           danceabilityMax,
           key: key === "Any" ? undefined : key,
           limit: trackCount,
+          ...(order.length > 0 ? { uris: order.slice(0, 100) } : {}),
         },
       }),
     onSuccess: (result) => {
@@ -129,11 +136,7 @@ function Playlists() {
         });
         return;
       }
-      toast.success(
-        result.count < trackCount
-          ? `Created playlist with ${result.count} matching tracks (fewer than the ${trackCount} requested).`
-          : `Created playlist with ${result.count} matching tracks.`,
-      );
+      toast.success(`Created playlist with ${result.count} tracks.`);
       window.open(result.url, "_blank", "noopener,noreferrer");
     },
     onError: (error) => {
@@ -166,6 +169,95 @@ function Playlists() {
       }),
     staleTime: 60_000,
   });
+
+  const preview = useQuery({
+    queryKey: [
+      "focused-preview",
+      tempoMin,
+      tempoMax,
+      energyMin,
+      energyMax,
+      danceabilityMin,
+      danceabilityMax,
+      key,
+    ],
+    queryFn: () =>
+      previewMatches({
+        data: {
+          tempoMin,
+          tempoMax,
+          energyMin,
+          energyMax,
+          danceabilityMin,
+          danceabilityMax,
+          ...(key === "Any" ? {} : { key }),
+          limit: 200,
+        },
+      }),
+    staleTime: 60_000,
+  });
+
+  const candidates = useMemo<FocusedCandidate[]>(
+    () => preview.data?.candidates ?? [],
+    [preview.data],
+  );
+  const byUri = useMemo(
+    () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
+    [candidates],
+  );
+  // Drop picks that no longer match the current filters.
+  const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
+
+  function togglePick(uri: string) {
+    setOrder((current) =>
+      current.includes(uri) ? current.filter((value) => value !== uri) : [...current, uri],
+    );
+  }
+
+  function move(uri: string, delta: number) {
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      const index = list.indexOf(uri);
+      const next = index + delta;
+      if (index < 0 || next < 0 || next >= list.length) return current;
+      const copy = [...list];
+      const [item] = copy.splice(index, 1);
+      copy.splice(next, 0, item!);
+      return copy;
+    });
+  }
+
+  function dropOn(targetUri: string) {
+    if (!dragUri || dragUri === targetUri) return;
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      const from = list.indexOf(dragUri);
+      const to = list.indexOf(targetUri);
+      if (from < 0 || to < 0) return current;
+      const copy = [...list];
+      const [item] = copy.splice(from, 1);
+      copy.splice(to, 0, item!);
+      return copy;
+    });
+    setDragUri(null);
+  }
+
+  function sortPicked(by: "tempo" | "energy" | "shuffle") {
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      if (by === "shuffle") {
+        const copy = [...list];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+        }
+        return copy;
+      }
+      return [...list].sort(
+        (a, b) => (byUri.get(b)?.[by] ?? 0) - (byUri.get(a)?.[by] ?? 0),
+      );
+    });
+  }
 
   const filtered = useMemo(() => {
     const items = playlists.data?.playlists ?? [];
@@ -308,11 +400,208 @@ function Playlists() {
                     : "Match count unavailable right now."}
               </p>
             </div>
-            <Button disabled={buildPlaylist.isPending} onClick={() => void buildPlaylist.mutateAsync()}>
-              {buildPlaylist.isPending ? "Creating…" : `Create playlist (${trackCount})`}
+            <Button
+              disabled={buildPlaylist.isPending}
+              onClick={() => void buildPlaylist.mutateAsync()}
+            >
+              {buildPlaylist.isPending
+                ? "Creating…"
+                : picked.length > 0
+                  ? `Create playlist with ${picked.length} tracks`
+                  : `Create playlist (${trackCount})`}
             </Button>
           </div>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-border/70 p-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Matching tracks</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {preview.isLoading
+                      ? "Loading matches…"
+                      : `${picked.length} of ${formatNumber(candidates.length)} selected${
+                          (preview.data?.total ?? 0) > candidates.length
+                            ? ` · showing the top ${candidates.length} of ${formatNumber(preview.data?.total ?? 0)}`
+                            : ""
+                        }`}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={candidates.length === 0}
+                    onClick={() =>
+                      setOrder(candidates.slice(0, trackCount).map((candidate) => candidate.uri))
+                    }
+                  >
+                    Select {Math.min(trackCount, candidates.length) || ""} 
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={picked.length === 0}
+                    onClick={() => setOrder([])}
+                  >
+                    Clear
+                  </Button>
+                </div>
+              </div>
+
+              {preview.isLoading ? (
+                <div className="space-y-2">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Skeleton key={index} className="h-12 w-full" />
+                  ))}
+                </div>
+              ) : candidates.length === 0 ? (
+                <EmptyState
+                  title="No measured tracks match"
+                  hint="Widen the tempo, energy or danceability range, or pick a broader key."
+                />
+              ) : (
+                <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
+                  {candidates.map((candidate) => {
+                    const active = picked.includes(candidate.uri);
+                    return (
+                      <li key={candidate.uri}>
+                        <button
+                          type="button"
+                          onClick={() => togglePick(candidate.uri)}
+                          aria-pressed={active}
+                          className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
+                            active
+                              ? "border-primary/60 bg-primary/10"
+                              : "border-transparent hover:bg-elevated/60"
+                          }`}
+                        >
+                          {candidate.albumImage ? (
+                            <img
+                              src={candidate.albumImage}
+                              alt=""
+                              loading="lazy"
+                              className="h-10 w-10 rounded object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-10 w-10 items-center justify-center rounded bg-elevated">
+                              <Music4 className="h-4 w-4 text-muted-foreground" />
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">
+                              {candidate.name}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {candidate.artistName ?? "Unknown artist"}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right text-[11px] leading-tight text-muted-foreground">
+                            <span className="block">{fmt(candidate.tempo, 0, "BPM")}</span>
+                            <span className="block">
+                              {candidate.songKey ?? "—"} · E {fmt(candidate.energy, 2)} · D{" "}
+                              {fmt(candidate.danceability, 2)}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-border/70 p-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Your tracklist</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Drag to reorder — this is the exact order sent to Spotify.
+                  </p>
+                </div>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="outline" disabled={picked.length < 2} onClick={() => sortPicked("tempo")}>
+                    Tempo
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={picked.length < 2} onClick={() => sortPicked("energy")}>
+                    Energy
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={picked.length < 2} onClick={() => sortPicked("shuffle")}>
+                    Shuffle
+                  </Button>
+                </div>
+              </div>
+
+              {picked.length === 0 ? (
+                <EmptyState
+                  title="No songs picked yet"
+                  hint="Tap tracks on the left to add them to your playlist."
+                />
+              ) : (
+                <ol className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
+                  {picked.map((uri, index) => {
+                    const candidate = byUri.get(uri)!;
+                    return (
+                      <li
+                        key={uri}
+                        draggable
+                        onDragStart={() => setDragUri(uri)}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={() => dropOn(uri)}
+                        onDragEnd={() => setDragUri(null)}
+                        className={`flex items-center gap-2 rounded-lg border border-border/60 bg-elevated/40 p-2 ${
+                          dragUri === uri ? "opacity-50" : ""
+                        }`}
+                      >
+                        <span className="w-6 shrink-0 text-center text-xs text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{candidate.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {candidate.artistName ?? "Unknown artist"} · {fmt(candidate.tempo, 0, "BPM")}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            aria-label="Move up"
+                            disabled={index === 0}
+                            onClick={() => move(uri, -1)}
+                          >
+                            ↑
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            aria-label="Move down"
+                            disabled={index === picked.length - 1}
+                            onClick={() => move(uri, 1)}
+                          >
+                            ↓
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            aria-label="Remove"
+                            onClick={() => togglePick(uri)}
+                          >
+                            ×
+                          </Button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          </div>
         </Panel>
+
 
         <Panel
           title="Your Spotify playlists"
