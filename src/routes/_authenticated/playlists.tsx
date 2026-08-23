@@ -170,6 +170,95 @@ function Playlists() {
     staleTime: 60_000,
   });
 
+  const preview = useQuery({
+    queryKey: [
+      "focused-preview",
+      tempoMin,
+      tempoMax,
+      energyMin,
+      energyMax,
+      danceabilityMin,
+      danceabilityMax,
+      key,
+    ],
+    queryFn: () =>
+      previewMatches({
+        data: {
+          tempoMin,
+          tempoMax,
+          energyMin,
+          energyMax,
+          danceabilityMin,
+          danceabilityMax,
+          ...(key === "Any" ? {} : { key }),
+          limit: 200,
+        },
+      }),
+    staleTime: 60_000,
+  });
+
+  const candidates = useMemo<FocusedCandidate[]>(
+    () => preview.data?.candidates ?? [],
+    [preview.data],
+  );
+  const byUri = useMemo(
+    () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
+    [candidates],
+  );
+  // Drop picks that no longer match the current filters.
+  const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
+
+  function togglePick(uri: string) {
+    setOrder((current) =>
+      current.includes(uri) ? current.filter((value) => value !== uri) : [...current, uri],
+    );
+  }
+
+  function move(uri: string, delta: number) {
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      const index = list.indexOf(uri);
+      const next = index + delta;
+      if (index < 0 || next < 0 || next >= list.length) return current;
+      const copy = [...list];
+      const [item] = copy.splice(index, 1);
+      copy.splice(next, 0, item!);
+      return copy;
+    });
+  }
+
+  function dropOn(targetUri: string) {
+    if (!dragUri || dragUri === targetUri) return;
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      const from = list.indexOf(dragUri);
+      const to = list.indexOf(targetUri);
+      if (from < 0 || to < 0) return current;
+      const copy = [...list];
+      const [item] = copy.splice(from, 1);
+      copy.splice(to, 0, item!);
+      return copy;
+    });
+    setDragUri(null);
+  }
+
+  function sortPicked(by: "tempo" | "energy" | "shuffle") {
+    setOrder((current) => {
+      const list = current.filter((value) => byUri.has(value));
+      if (by === "shuffle") {
+        const copy = [...list];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+        }
+        return copy;
+      }
+      return [...list].sort(
+        (a, b) => (byUri.get(b)?.[by] ?? 0) - (byUri.get(a)?.[by] ?? 0),
+      );
+    });
+  }
+
   const filtered = useMemo(() => {
     const items = playlists.data?.playlists ?? [];
     const needle = search.trim().toLowerCase();
