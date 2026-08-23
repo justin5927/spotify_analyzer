@@ -250,12 +250,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       return fail("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
     }
 
-    const profile = (await (await fetch("https://api.spotify.com/v1/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    })).json()) as { id?: string };
-    if (!profile.id) return fail("Spotify user profile is unavailable.", true);
-
-    const createResponse = await fetch(`https://api.spotify.com/v1/users/${profile.id}/playlists`, {
+    const createResponse = await fetch("https://api.spotify.com/v1/me/playlists", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -270,16 +265,20 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
 
     const payload = (await createResponse.json()) as { id?: string; error?: { message?: string } };
     if (!createResponse.ok || !payload.id) {
-      if (createResponse.status === 401 || createResponse.status === 403) {
+      if (createResponse.status === 401) {
         return fail(
-          "Spotify won't let this app create playlists yet. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+          "Your Spotify session has expired. Reconnect Spotify on the Data page, then try again.",
           true,
         );
       }
-      return fail(payload.error?.message ?? "Spotify could not create the playlist.");
+      return fail(
+        payload.error?.message
+          ? `Spotify could not create the playlist: ${payload.error.message}`
+          : `Spotify could not create the playlist (${createResponse.status}).`,
+      );
     }
 
-    const addResponse = await fetch(`https://api.spotify.com/v1/playlists/${payload.id}/tracks`, {
+    const addResponse = await fetch(`https://api.spotify.com/v1/playlists/${payload.id}/items`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -290,13 +289,17 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
 
     const addPayload = (await addResponse.json()) as { error?: { message?: string } };
     if (!addResponse.ok) {
-      if (addResponse.status === 401 || addResponse.status === 403) {
+      if (addResponse.status === 401) {
         return fail(
-          "Spotify blocked adding tracks. Reconnect your Spotify account on the Data page to grant playlist permissions, then try again.",
+          "Your Spotify session expired before tracks were added. Reconnect Spotify on the Data page, then try again.",
           true,
         );
       }
-      return fail(addPayload.error?.message ?? "Spotify could not add the matching tracks.");
+      return fail(
+        addPayload.error?.message
+          ? `Spotify could not add the matching tracks: ${addPayload.error.message}`
+          : `Spotify could not add the matching tracks (${addResponse.status}).`,
+      );
     }
 
     return {

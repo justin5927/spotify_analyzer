@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -71,6 +71,7 @@ function fmt(value: number | null, digits = 0, unit = "") {
 }
 
 function Playlists() {
+  const navigate = useNavigate();
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
@@ -118,6 +119,12 @@ function Playlists() {
         toast.error(result.message, {
           description: result.needsReconnect
             ? "Reconnect Spotify on the Data page to grant playlist permissions."
+            : undefined,
+          action: result.needsReconnect
+            ? {
+                label: "Reconnect Spotify",
+                onClick: () => void navigate({ to: "/data" }),
+              }
             : undefined,
         });
         return;
@@ -335,9 +342,18 @@ function Playlists() {
           />
 
           {playlists.data?.needsReconnect && (
-            <div className="mb-4 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground">
-              Your Spotify connection was made before playlist access was requested. Sign out and
-              sign back in with Spotify to grant it.
+            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Your Spotify connection needs playlist permissions before SoundMetrics can create
+                or analyze playlists.
+              </p>
+              <Button
+                size="sm"
+                className="shrink-0"
+                onClick={() => void navigate({ to: "/data" })}
+              >
+                Reconnect Spotify
+              </Button>
             </div>
           )}
 
@@ -360,7 +376,7 @@ function Playlists() {
                     ? "Spotify was slow or rate limited while checking your playlists. Retry in a moment."
                     : playlists.isError
                       ? "Spotify didn't respond. Retry in a moment."
-                      : "If you just granted playlist access, sign out and back in to refresh the Spotify permissions."
+                      : "If you just granted playlist access, reconnect Spotify from the Data page to refresh the permissions."
                 }
               />
               <div className="flex justify-center">
