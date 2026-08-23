@@ -224,7 +224,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       }
     }
 
-    const uris = (trackRows ?? [])
+    uris = (trackRows ?? [])
       .map((track) => {
         const feature = track.isrc ? featureMap.get(track.isrc) : null;
         if (!feature) return null;
@@ -253,10 +253,12 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       })
       .filter((value): value is string => Boolean(value))
       .slice(0, data.limit);
+    }
 
     if (uris.length === 0) {
       return fail("No tracks matched those filters yet. Try widening the range or choosing a broader key.");
     }
+
 
     const createResponse = await fetch("https://api.spotify.com/v1/me/playlists", {
       method: "POST",
