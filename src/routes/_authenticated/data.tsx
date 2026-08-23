@@ -110,7 +110,10 @@ function DataPage() {
         Continuously pulling recent Spotify plays and enriching them in the background.
       </p>
 
+      <SpotifyReconnectPanel />
+
       <Panel className="mt-6" title="Extended Spotify history" description="Add your Spotify JSON export or let live polling keep filling in recent plays.">
+
         <div className="space-y-4">
           <div className="rounded-lg border border-border/70 bg-elevated/40 p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Current inputs</p>
