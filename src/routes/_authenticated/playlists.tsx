@@ -39,6 +39,8 @@ import {
   buildFocusedPlaylist,
   countFocusedMatches,
   listSpotifyPlaylists,
+  previewFocusedMatches,
+  type FocusedCandidate,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
 
