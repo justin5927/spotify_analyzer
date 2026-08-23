@@ -173,6 +173,8 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       danceabilityMax: z.number().min(0).max(1),
       key: z.string().trim().optional(),
       limit: z.number().int().min(10).max(100).default(40),
+      /** Explicit ordered track URIs picked in the app; skips filter matching. */
+      uris: z.array(z.string().min(1).max(120)).min(1).max(100).optional(),
     }),
   )
   .handler(async ({ data, context }): Promise<BuildPlaylistResult> => {
@@ -181,21 +183,27 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       message,
       needsReconnect,
     });
-    if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
-    if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
-    if (data.danceabilityMin > data.danceabilityMax) {
-      return fail("Danceability minimum must be lower than the maximum.");
+    if (!data.uris) {
+      if (data.tempoMin > data.tempoMax) return fail("Tempo minimum must be lower than the maximum.");
+      if (data.energyMin > data.energyMax) return fail("Energy minimum must be lower than the maximum.");
+      if (data.danceabilityMin > data.danceabilityMax) {
+        return fail("Danceability minimum must be lower than the maximum.");
+      }
     }
 
     const token = await (await import("@/lib/spotify.server")).getValidAccessToken(context.userId);
     if (!token) return fail("Connect your Spotify account first.", true);
 
+    let uris: string[] = data.uris ?? [];
+
+    if (!data.uris) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: trackRows } = await supabaseAdmin
       .from("tracks")
       .select("track_id, isrc, spotify_uri")
       .not("isrc", "is", null)
       .limit(20000);
+
 
     const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
     const featureMap = new Map<string, { tempo: number | null; energy: number | null; danceability: number | null; songKey: string | null }>();
