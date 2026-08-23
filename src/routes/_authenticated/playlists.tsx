@@ -78,7 +78,11 @@ function Playlists() {
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
   const countMatches = useServerFn(countFocusedMatches);
+  const previewMatches = useServerFn(previewFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
+  /** Ordered URIs of the songs picked for the new playlist. */
+  const [order, setOrder] = useState<string[]>([]);
+  const [dragUri, setDragUri] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [playlistName, setPlaylistName] = useState("Focused mix");
   const [key, setKey] = useState<string>("Any");
