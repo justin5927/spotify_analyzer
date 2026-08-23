@@ -58,7 +58,7 @@ export function SpotifyReconnectPanel() {
             setBusy(false);
             toast.success("Spotify permissions updated");
             void queryClient.invalidateQueries({ queryKey: ["spotify-connection"] });
-            void queryClient.invalidateQueries({ queryKey: ["playlists"] });
+            void queryClient.invalidateQueries({ queryKey: ["spotify-playlists"] });
           };
           if (payload.session) {
             void supabase.auth
@@ -107,7 +107,11 @@ export function SpotifyReconnectPanel() {
             ) : null}
           </div>
         </div>
-        <Button variant={needsReconnect ? "default" : "outline"} onClick={() => void reconnect()} disabled={busy}>
+        <Button
+          variant={needsReconnect ? "default" : "outline"}
+          onClick={() => void reconnect()}
+          disabled={busy || connection.isLoading}
+        >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Reconnect Spotify
         </Button>
