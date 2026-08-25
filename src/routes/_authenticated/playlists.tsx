@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ListMusic, Music4 } from "lucide-react";
@@ -37,7 +37,7 @@ import { colorFor } from "@/lib/features";
 import {
   analyzePlaylists,
   buildFocusedPlaylist,
-  countFocusedMatches,
+  
   listSpotifyPlaylists,
   previewFocusedMatches,
   type FocusedCandidate,
@@ -77,7 +77,7 @@ function Playlists() {
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
-  const countMatches = useServerFn(countFocusedMatches);
+  
   const previewMatches = useServerFn(previewFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
   /** Ordered URIs of the songs picked for the new playlist. */
@@ -151,64 +151,6 @@ function Playlists() {
     },
   });
 
-  const matchCount = useQuery({
-    queryKey: [
-      "focused-matches",
-      tempoMin,
-      tempoMax,
-      energyMin,
-      energyMax,
-      danceabilityMin,
-      danceabilityMax,
-      key,
-    ],
-    queryFn: () =>
-      countMatches({
-        data: {
-          tempoMin: effectiveFilters.tempoMin,
-          tempoMax: effectiveFilters.tempoMax,
-          energyMin: effectiveFilters.energyMin,
-          energyMax: effectiveFilters.energyMax,
-          danceabilityMin: effectiveFilters.danceabilityMin,
-          danceabilityMax: effectiveFilters.danceabilityMax,
-          ...(effectiveFilters.key ? { key: effectiveFilters.key } : {}),
-        },
-      }),
-    staleTime: 60_000,
-  });
-
-  const preview = useQuery({
-    queryKey: [
-      "focused-preview",
-      tempoMin,
-      tempoMax,
-      energyMin,
-      energyMax,
-      danceabilityMin,
-      danceabilityMax,
-      key,
-    ],
-    queryFn: () =>
-      previewMatches({
-        data: {
-          tempoMin: effectiveFilters.tempoMin,
-          tempoMax: effectiveFilters.tempoMax,
-          energyMin: effectiveFilters.energyMin,
-          energyMax: effectiveFilters.energyMax,
-          danceabilityMin: effectiveFilters.danceabilityMin,
-          danceabilityMax: effectiveFilters.danceabilityMax,
-          ...(effectiveFilters.key ? { key: effectiveFilters.key } : {}),
-          limit: 200,
-        },
-      }),
-    staleTime: 60_000,
-  });
-
-  const candidates = useMemo<FocusedCandidate[]>(
-    () => preview.data?.candidates ?? [],
-    [preview.data],
-  );
-
   const effectiveFilters = useMemo(
     () => ({
       tempoMin: tempoFilterEnabled ? tempoMin : 0,
@@ -221,6 +163,40 @@ function Playlists() {
     }),
     [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin],
   );
+
+  // Dragging a slider shouldn't fire a request per pixel.
+  const [queryFilters, setQueryFilters] = useState(effectiveFilters);
+  useEffect(() => {
+    const timer = setTimeout(() => setQueryFilters(effectiveFilters), 250);
+    return () => clearTimeout(timer);
+  }, [effectiveFilters]);
+
+  const preview = useQuery({
+    queryKey: ["focused-preview", queryFilters],
+    queryFn: () =>
+      previewMatches({
+        data: {
+          tempoMin: queryFilters.tempoMin,
+          tempoMax: queryFilters.tempoMax,
+          energyMin: queryFilters.energyMin,
+          energyMax: queryFilters.energyMax,
+          danceabilityMin: queryFilters.danceabilityMin,
+          danceabilityMax: queryFilters.danceabilityMax,
+          ...(queryFilters.key ? { key: queryFilters.key } : {}),
+          limit: 200,
+        },
+      }),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+  const candidates = useMemo<FocusedCandidate[]>(
+    () => preview.data?.candidates ?? [],
+    [preview.data],
+  );
+
+  const totalMatches = preview.data?.total ?? 0;
+
 
   const visibleCandidates = useMemo(() => {
     const songNeedle = songSearch.trim().toLowerCase();
@@ -665,16 +641,17 @@ function Playlists() {
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {matchCount.isLoading
+                {preview.isLoading
                   ? "Counting matching tracks…"
-                  : matchCount.data
-                    ? `${formatNumber(matchCount.data.matches)} tracks match these filters${
-                        matchCount.data.matches < trackCount
+                  : preview.isError
+                    ? "Match lookup failed — retry below."
+                    : `${formatNumber(totalMatches)} tracks match these filters${
+                        totalMatches < trackCount
                           ? ` — fewer than the ${trackCount} requested`
                           : ""
-                      }.`
-                    : "Match count unavailable right now."}
+                      }.`}
               </p>
+
             </div>
             <Button
               disabled={buildPlaylist.isPending}
@@ -757,6 +734,22 @@ function Playlists() {
                     <Skeleton key={index} className="h-12 w-full" />
                   ))}
                 </div>
+              ) : preview.isError ? (
+                <div className="space-y-3">
+                  <EmptyState
+                    title="Couldn't load matching tracks"
+                    hint={
+                      preview.error instanceof Error
+                        ? preview.error.message
+                        : "The match lookup failed. Try again."
+                    }
+                  />
+                  <div className="flex justify-center">
+                    <Button size="sm" variant="outline" onClick={() => void preview.refetch()}>
+                      Retry
+                    </Button>
+                  </div>
+                </div>
               ) : visibleCandidates.length === 0 ? (
                 <EmptyState
                   title={songSearch || artistSearch ? "No songs match that search" : "No measured tracks match"}
@@ -766,6 +759,7 @@ function Playlists() {
                       : "Widen the tempo, energy or danceability range, or pick a broader key."
                   }
                 />
+
               ) : (
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
                   {visibleCandidates.map(({ candidate, score }) => {

@@ -438,6 +438,31 @@ export type Database = {
           merged: number
         }[]
       }
+      match_focused_tracks: {
+        Args: {
+          p_dance_max: number
+          p_dance_min: number
+          p_energy_max: number
+          p_energy_min: number
+          p_key?: string
+          p_limit?: number
+          p_tempo_max: number
+          p_tempo_min: number
+        }
+        Returns: {
+          album_image: string
+          artist_name: string
+          danceability: number
+          energy: number
+          name: string
+          song_key: string
+          tempo: number
+          total: number
+          track_id: string
+          uri: string
+        }[]
+      }
+      normalize_song_key: { Args: { p_key: string }; Returns: string }
       stats_artist_detail: {
         Args: { p_from: string; p_name: string; p_to: string }
         Returns: Json
