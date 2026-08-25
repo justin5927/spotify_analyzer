@@ -153,6 +153,7 @@ type FocusedMatchRow = {
  * downloading the library and filtering in JS.
  */
 async function matchFocusedTracks(
+  supabase: unknown,
   filters: {
     tempoMin: number;
     tempoMax: number;
@@ -164,8 +165,7 @@ async function matchFocusedTracks(
   },
   limit: number,
 ): Promise<{ rows: FocusedMatchRow[]; total: number }> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const client = supabaseAdmin as unknown as {
+  const client = supabase as {
     rpc: (
       fn: string,
       args: Record<string, unknown>,
@@ -183,12 +183,12 @@ async function matchFocusedTracks(
     p_limit: limit,
   });
 
-
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []) as FocusedMatchRow[];
   return { rows, total: rows[0] ? Number(rows[0].total) : 0 };
 }
+
 
 
 export type BuildPlaylistResult =
