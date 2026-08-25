@@ -1,0 +1,1 @@
+ALTER TABLE public.spotify_auth ADD COLUMN IF NOT EXISTS client_id text;
