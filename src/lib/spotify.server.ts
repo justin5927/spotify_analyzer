@@ -148,7 +148,7 @@ export async function getValidAccessToken(userId: string): Promise<string | null
     new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      client_id: getClientId(),
+      client_id: resolveClientId(data.client_id),
     }),
   );
 
