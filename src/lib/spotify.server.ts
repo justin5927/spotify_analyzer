@@ -82,13 +82,14 @@ export async function exchangeAuthorizationCode(input: {
   code: string;
   codeVerifier: string;
   redirectUri: string;
+  clientId?: string | null;
 }): Promise<{ tokens: TokenResponse; profile: SpotifyProfile }> {
   const tokens = await postToken(
     new URLSearchParams({
       grant_type: "authorization_code",
       code: input.code,
       redirect_uri: input.redirectUri,
-      client_id: getClientId(),
+      client_id: resolveClientId(input.clientId),
       code_verifier: input.codeVerifier,
     }),
   );
@@ -102,6 +103,7 @@ export async function persistSpotifyTokens(
   userId: string,
   tokens: TokenResponse,
   profile: SpotifyProfile,
+  clientId?: string | null,
 ) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("spotify_auth").upsert(
@@ -111,6 +113,7 @@ export async function persistSpotifyTokens(
       display_name: profile.display_name ?? null,
       email: profile.email ?? null,
       product: profile.product ?? null,
+      client_id: clientId?.trim() || null,
       access_token_enc: await encryptSecret(tokens.access_token),
       refresh_token_enc: await encryptSecret(tokens.refresh_token!),
       expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
@@ -120,6 +123,7 @@ export async function persistSpotifyTokens(
   );
   if (error) throw new Error(error.message);
 }
+
 
 /**
  * Returns a usable access token for one app user, refreshing it transparently
