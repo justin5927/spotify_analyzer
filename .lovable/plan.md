@@ -19,7 +19,8 @@ Two of those run in parallel on every filter change. The same work as a single d
 
 ## Plan
 
-1. Confirm the failure mode by calling the match/preview server functions once and capturing the actual error (timeout vs. thrown error), so the fix is aimed at the real cause.
+1. Fix the broken build in `src/lib/playlists.functions.ts`: import the admin client inside each handler that uses it, and clear the two type errors (key lookup and nullable track id).
+
 2. Replace the fetch-everything approach with one database query that joins `tracks` to `track_enrichment` and applies the tempo / energy / danceability / key filters in SQL, returning only the rows needed:
    - preview: matching rows capped at the preview limit, plus a total count
    - counter: a count-only query (no rows transferred)
