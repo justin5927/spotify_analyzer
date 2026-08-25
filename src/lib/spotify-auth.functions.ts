@@ -60,9 +60,10 @@ export const getSpotifyConnection = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("spotify_auth")
-      .select("display_name, spotify_user_id, email, scope, expires_at, updated_at")
+      .select("display_name, spotify_user_id, email, scope, expires_at, updated_at, client_id")
       .eq("user_id", context.userId)
       .maybeSingle();
+
 
     const { data: poll } = await supabaseAdmin
       .from("poll_state")
