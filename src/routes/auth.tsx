@@ -102,12 +102,15 @@ function AuthPage() {
     window.history.replaceState({}, "", window.location.pathname);
 
     if (error) {
-      toast.error(`Spotify denied the sign-in: ${error}`);
+      const friendly = friendlySpotifyError(error, `${window.location.origin}/auth`);
+      setProblem(friendly);
+      toast.error(friendly);
       return;
     }
 
     const verifier = localStorage.getItem(PKCE_VERIFIER_KEY);
     const expectedState = localStorage.getItem(PKCE_STATE_KEY);
+    const storedClientId = localStorage.getItem(CLIENT_ID_KEY) ?? "";
     localStorage.removeItem(PKCE_VERIFIER_KEY);
     localStorage.removeItem(PKCE_STATE_KEY);
 
@@ -118,14 +121,22 @@ function AuthPage() {
 
     setFinishing(true);
     void signInWithSpotify({
-      data: { code: code!, codeVerifier: verifier, redirectUri: redirectUri() },
+      data: {
+        code: code!,
+        codeVerifier: verifier,
+        redirectUri: redirectUri(),
+        ...(isValidClientId(storedClientId) ? { clientId: storedClientId.trim() } : {}),
+      },
     })
       .then(async (result) => {
         if (!result.ok || !result.session) {
-          toast.error(result.error ?? "Could not sign in with Spotify");
+          const friendly = friendlySpotifyError(result.error, `${window.location.origin}/auth`);
+          setProblem(friendly);
+          toast.error(friendly);
           setFinishing(false);
           return;
         }
+
         const { error: sessionError } = await supabase.auth.setSession({
           access_token: result.session.accessToken,
           refresh_token: result.session.refreshToken,
