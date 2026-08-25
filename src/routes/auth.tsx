@@ -177,6 +177,12 @@ function AuthPage() {
   }, [navigate]);
 
   async function signIn() {
+    const trimmed = clientId.trim();
+    if (!isValidClientId(trimmed)) {
+      setProblem("Paste the 32-character Client ID from your own Spotify app.");
+      return;
+    }
+    setProblem(null);
     setBusy(true);
     try {
       const verifier = randomToken(48);
@@ -184,10 +190,11 @@ function AuthPage() {
       const challenge = await codeChallengeFrom(verifier);
       localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
       localStorage.setItem(PKCE_STATE_KEY, state);
+      localStorage.setItem(CLIENT_ID_KEY, trimmed);
       const result = await startSpotifyAuth({
-        data: { redirectUri: redirectUri(), codeChallenge: challenge, state },
+        data: { redirectUri: redirectUri(), codeChallenge: challenge, state, clientId: trimmed },
       });
-      if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
+      if (!result.url) throw new Error(friendlySpotifyError(result.error, redirectUri()));
 
       // Spotify refuses to render inside an iframe (the Lovable preview), so
       // open the authorization page in a top-level context instead.
@@ -195,8 +202,9 @@ function AuthPage() {
         // Browsers partition this iframe's storage away from the top-level
         // popup, so hand the PKCE values over in the fragment instead.
         const handoff = `${window.location.origin}/auth#pkce=${encodeURIComponent(
-          `${verifier}|${state}|${encodeURIComponent(result.url)}`,
+          `${verifier}|${state}|${trimmed}|${encodeURIComponent(result.url)}`,
         )}`;
+
         const popup = window.open(handoff, "spotify-auth", "width=520,height=720");
         if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
         toast.info("Finish signing in to Spotify in the new window.");
