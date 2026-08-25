@@ -275,7 +275,11 @@ function Playlists() {
     );
   }
 
-  const results = report.data ?? [];
+  const results = report.data?.reports ?? [];
+  const skipped = report.data?.skipped ?? [];
+  const playlistName2 = (id: string) =>
+    playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
+
 
   return (
     <AppShell>
