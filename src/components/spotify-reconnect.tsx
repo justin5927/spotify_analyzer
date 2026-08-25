@@ -28,21 +28,31 @@ export function SpotifyReconnectPanel() {
   async function reconnect() {
     setBusy(true);
     try {
+      // Reconnect through the same developer app the person originally used.
+      const ownClientId =
+        connection.data?.clientId?.trim() || localStorage.getItem(CLIENT_ID_KEY)?.trim() || "";
       const verifier = randomToken(48);
       const state = randomToken(16);
       const challenge = await codeChallengeFrom(verifier);
       localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
       localStorage.setItem(PKCE_STATE_KEY, state);
+      if (ownClientId) localStorage.setItem(CLIENT_ID_KEY, ownClientId);
       const redirectUri = `${window.location.origin}/auth`;
       const result = await startSpotifyAuth({
-        data: { redirectUri, codeChallenge: challenge, state },
+        data: {
+          redirectUri,
+          codeChallenge: challenge,
+          state,
+          ...(isValidClientId(ownClientId) ? { clientId: ownClientId } : {}),
+        },
       });
-      if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
+      if (!result.url) throw new Error(friendlySpotifyError(result.error, redirectUri));
 
       if (window.self !== window.top) {
         const handoff = `${window.location.origin}/auth#pkce=${encodeURIComponent(
-          `${verifier}|${state}|${encodeURIComponent(result.url)}`,
+          `${verifier}|${state}|${ownClientId}|${encodeURIComponent(result.url)}`,
         )}`;
+
         const popup = window.open(handoff, "spotify-auth", "width=520,height=720");
         if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
         toast.info("Approve the playlist permissions in the new window.");
