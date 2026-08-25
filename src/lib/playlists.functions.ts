@@ -382,7 +382,7 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
 export const analyzePlaylists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(z.object({ playlistIds: z.array(z.string().min(1).max(64)).min(1).max(3) }))
-  .handler(async ({ data, context }): Promise<PlaylistAnalysis[]> => {
+  .handler(async ({ data, context }): Promise<PlaylistAnalysisResult> => {
     const { getValidAccessToken, spotifyRequest } = await import("@/lib/spotify.server");
     const { metricStats, playlistEntryTrack } =
       await import("@/lib/playlists.server");
@@ -392,6 +392,10 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results: PlaylistAnalysis[] = [];
+    const skipped: PlaylistSkip[] = [];
+
+    const TRACK_FIELDS =
+      "id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)";
 
     for (const playlistId of data.playlistIds) {
       type Row = {
@@ -413,14 +417,30 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
           images?: Array<{ url?: string }>;
         };
 
+        // Spotify's current collection endpoint is /items; /tracks now 403s for
+        // many accounts. Keep the legacy path as a fallback for older responses.
+        let useLegacy = false;
         for (let offset = 0; offset < 2000; offset += 100) {
-          const page = (await spotifyRequest(
-            `/playlists/${playlistId}/tracks?limit=100&offset=${offset}&fields=next,items(track(id,name,duration_ms,external_ids(isrc),artists(id,name),album(name,images)))`,
-            token,
-          )) as {
+          const query = `limit=100&offset=${offset}&fields=next,items(item(${TRACK_FIELDS}),track(${TRACK_FIELDS}))`;
+          type Page = {
             next?: string | null;
             items?: Array<import("@/lib/playlists.server").SpotifyPlaylistEntry>;
           };
+          let page: Page;
+          try {
+            page = (await spotifyRequest(
+              `/playlists/${playlistId}/${useLegacy ? "tracks" : "items"}?${query}`,
+              token,
+            )) as Page;
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            if (!useLegacy && (message.includes("(404)") || message.includes("(400)"))) {
+              useLegacy = true;
+              offset -= 100;
+              continue;
+            }
+            throw error;
+          }
           for (const item of page.items ?? []) {
             const track = playlistEntryTrack(item);
             if (!track?.id) continue;
@@ -439,10 +459,18 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        // Algorithmic/editorial playlists are blocked for apps: skip them silently.
-        if (message.includes("(403)") || message.includes("(404)")) continue;
-        throw error;
+        // Algorithmic/editorial playlists are blocked for apps — report, don't hide.
+        if (message.includes("(403)") || message.includes("(404)")) {
+          skipped.push({
+            id: playlistId,
+            reason: "Spotify wouldn't share this playlist's tracks with the app.",
+          });
+          continue;
+        }
+        skipped.push({ id: playlistId, reason: message });
+        continue;
       }
+
 
 
       // Keep the catalog fed so the enrichment lanes can fill anything missing.
