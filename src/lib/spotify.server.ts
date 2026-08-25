@@ -29,7 +29,7 @@ export function buildAuthorizeUrl(input: {
   redirectUri: string;
   codeChallenge: string;
   state: string;
-  clientId?: string | null;
+  clientId?: string | null | undefined;
 }): string {
   const params = new URLSearchParams({
     client_id: resolveClientId(input.clientId),
@@ -82,7 +82,7 @@ export async function exchangeAuthorizationCode(input: {
   code: string;
   codeVerifier: string;
   redirectUri: string;
-  clientId?: string | null;
+  clientId?: string | null | undefined;
 }): Promise<{ tokens: TokenResponse; profile: SpotifyProfile }> {
   const tokens = await postToken(
     new URLSearchParams({
