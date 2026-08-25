@@ -251,6 +251,7 @@ export type Database = {
       spotify_auth: {
         Row: {
           access_token_enc: string
+          client_id: string | null
           created_at: string
           display_name: string | null
           email: string | null
@@ -264,6 +265,7 @@ export type Database = {
         }
         Insert: {
           access_token_enc: string
+          client_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
@@ -277,6 +279,7 @@ export type Database = {
         }
         Update: {
           access_token_enc?: string
+          client_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null

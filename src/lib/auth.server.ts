@@ -74,6 +74,7 @@ export async function signInWithSpotifyCode(input: {
   code: string;
   codeVerifier: string;
   redirectUri: string;
+  clientId?: string | null | undefined;
 }) {
   const { tokens, profile } = await exchangeAuthorizationCode(input);
   const spotifyUserId = profile.id;
@@ -117,7 +118,7 @@ export async function signInWithSpotifyCode(input: {
     { onConflict: "id" },
   );
 
-  await persistSpotifyTokens(userId, tokens, profile as SpotifyProfile);
+  await persistSpotifyTokens(userId, tokens, profile as SpotifyProfile, input.clientId ?? null);
   await db.from("poll_state").upsert({ user_id: userId }, { onConflict: "user_id" });
   await claimLegacyHistory(userId, spotifyUserId);
 

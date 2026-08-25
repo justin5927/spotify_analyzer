@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Activity, Loader2 } from "lucide-react";
+import { Activity, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { signInWithSpotify, startSpotifyAuth } from "@/lib/spotify-auth.functions";
+import { CLIENT_ID_KEY, friendlySpotifyError, isValidClientId } from "@/lib/spotify-errors";
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 import {
   PreviewClock,
@@ -15,6 +17,7 @@ import {
   PreviewStats,
   PreviewTimeline,
 } from "@/components/auth-preview";
+
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -44,6 +47,15 @@ function AuthPage() {
   const handled = useRef(false);
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // Remember the developer app between visits so a returning friend never has
+  // to repeat the setup.
+  useEffect(() => {
+    setClientId(localStorage.getItem(CLIENT_ID_KEY) ?? "");
+  }, []);
 
   // Popup handoff: the preview runs in an iframe whose storage is partitioned
   // away from top-level windows, so the popup receives the PKCE values in the
@@ -54,10 +66,13 @@ function AuthPage() {
     if (!hash.startsWith("#pkce=")) return;
     handled.current = true;
     try {
-      const [verifier, state, encodedUrl] = decodeURIComponent(hash.slice("#pkce=".length)).split("|");
+      const [verifier, state, handedClientId, encodedUrl] = decodeURIComponent(
+        hash.slice("#pkce=".length),
+      ).split("|");
       if (!verifier || !state || !encodedUrl) throw new Error("bad handoff");
       localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
       localStorage.setItem(PKCE_STATE_KEY, state);
+      if (handedClientId) localStorage.setItem(CLIENT_ID_KEY, handedClientId);
       window.history.replaceState({}, "", window.location.pathname);
       window.location.replace(decodeURIComponent(encodedUrl));
     } catch {
@@ -65,6 +80,7 @@ function AuthPage() {
       handled.current = false;
     }
   }, []);
+
 
   // Already signed in? Go straight to the dashboard.
   useEffect(() => {
@@ -86,12 +102,15 @@ function AuthPage() {
     window.history.replaceState({}, "", window.location.pathname);
 
     if (error) {
-      toast.error(`Spotify denied the sign-in: ${error}`);
+      const friendly = friendlySpotifyError(error, `${window.location.origin}/auth`);
+      setProblem(friendly);
+      toast.error(friendly);
       return;
     }
 
     const verifier = localStorage.getItem(PKCE_VERIFIER_KEY);
     const expectedState = localStorage.getItem(PKCE_STATE_KEY);
+    const storedClientId = localStorage.getItem(CLIENT_ID_KEY) ?? "";
     localStorage.removeItem(PKCE_VERIFIER_KEY);
     localStorage.removeItem(PKCE_STATE_KEY);
 
@@ -102,14 +121,22 @@ function AuthPage() {
 
     setFinishing(true);
     void signInWithSpotify({
-      data: { code: code!, codeVerifier: verifier, redirectUri: redirectUri() },
+      data: {
+        code: code!,
+        codeVerifier: verifier,
+        redirectUri: redirectUri(),
+        ...(isValidClientId(storedClientId) ? { clientId: storedClientId.trim() } : {}),
+      },
     })
       .then(async (result) => {
         if (!result.ok || !result.session) {
-          toast.error(result.error ?? "Could not sign in with Spotify");
+          const friendly = friendlySpotifyError(result.error, `${window.location.origin}/auth`);
+          setProblem(friendly);
+          toast.error(friendly);
           setFinishing(false);
           return;
         }
+
         const { error: sessionError } = await supabase.auth.setSession({
           access_token: result.session.accessToken,
           refresh_token: result.session.refreshToken,
@@ -150,6 +177,12 @@ function AuthPage() {
   }, [navigate]);
 
   async function signIn() {
+    const trimmed = clientId.trim();
+    if (!isValidClientId(trimmed)) {
+      setProblem("Paste the 32-character Client ID from your own Spotify app.");
+      return;
+    }
+    setProblem(null);
     setBusy(true);
     try {
       const verifier = randomToken(48);
@@ -157,10 +190,11 @@ function AuthPage() {
       const challenge = await codeChallengeFrom(verifier);
       localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
       localStorage.setItem(PKCE_STATE_KEY, state);
+      localStorage.setItem(CLIENT_ID_KEY, trimmed);
       const result = await startSpotifyAuth({
-        data: { redirectUri: redirectUri(), codeChallenge: challenge, state },
+        data: { redirectUri: redirectUri(), codeChallenge: challenge, state, clientId: trimmed },
       });
-      if (!result.url) throw new Error(result.error ?? "Spotify is not configured");
+      if (!result.url) throw new Error(friendlySpotifyError(result.error, redirectUri()));
 
       // Spotify refuses to render inside an iframe (the Lovable preview), so
       // open the authorization page in a top-level context instead.
@@ -168,8 +202,9 @@ function AuthPage() {
         // Browsers partition this iframe's storage away from the top-level
         // popup, so hand the PKCE values over in the fragment instead.
         const handoff = `${window.location.origin}/auth#pkce=${encodeURIComponent(
-          `${verifier}|${state}|${encodeURIComponent(result.url)}`,
+          `${verifier}|${state}|${trimmed}|${encodeURIComponent(result.url)}`,
         )}`;
+
         const popup = window.open(handoff, "spotify-auth", "width=520,height=720");
         if (!popup) throw new Error("Allow pop-ups for this preview, then try again.");
         toast.info("Finish signing in to Spotify in the new window.");
@@ -277,19 +312,103 @@ function AuthPage() {
             </li>
           </ul>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button
-              className="w-full sm:w-auto sm:min-w-[220px]"
-              onClick={() => void signIn()}
-              disabled={busy || finishing}
-            >
-              {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Continue with your Spotify
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Your data stays private to your account and updates in the background.
+          <div className="mt-8 rounded-xl border border-border bg-card p-5">
+            <h2 className="font-display text-base font-semibold">Connect with your own Spotify app</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Spotify only lets a single app track 25 people, so everyone here uses their own
+              free developer app. It takes about two minutes, once.
             </p>
+
+            <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  1
+                </span>
+                <span>
+                  Open the{" "}
+                  <a
+                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+                    href="https://developer.spotify.com/dashboard/create"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Spotify developer dashboard
+                    <ExternalLink className="h-3 w-3" />
+                  </a>{" "}
+                  and create an app (any name, tick the Web API box).
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  2
+                </span>
+                <span className="min-w-0">
+                  Add this exact Redirect URI in the app's settings:
+                  <span className="mt-2 flex items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-xs text-foreground">
+                      {typeof window === "undefined" ? "/auth" : `${window.location.origin}/auth`}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(`${window.location.origin}/auth`);
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1500);
+                      }}
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? "Copied" : "Copy"}
+                    </Button>
+                  </span>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  3
+                </span>
+                <span>
+                  In the app's <strong className="text-foreground">User Management</strong> tab, add
+                  your own Spotify name and email so it can read your history.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  4
+                </span>
+                <span>Copy the app's Client ID and paste it below.</span>
+              </li>
+            </ol>
+
+            <div className="mt-5 space-y-3">
+              <Input
+                value={clientId}
+                onChange={(event) => {
+                  setClientId(event.target.value);
+                  if (problem) setProblem(null);
+                }}
+                placeholder="Spotify Client ID"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Spotify Client ID"
+                className="font-mono text-sm"
+              />
+              {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
+              <Button
+                className="w-full"
+                onClick={() => void signIn()}
+                disabled={busy || finishing}
+              >
+                {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Continue with your Spotify
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Your data stays private to your account and updates in the background.
+              </p>
+            </div>
           </div>
+
         </div>
 
         {/* Right: preview dashboard */}

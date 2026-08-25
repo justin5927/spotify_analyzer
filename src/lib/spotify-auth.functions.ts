@@ -10,6 +10,8 @@ export const startSpotifyAuth = createServerFn({ method: "POST" })
       redirectUri: z.string().url(),
       codeChallenge: z.string().min(20).max(200),
       state: z.string().min(8).max(128),
+      /** The person's own Spotify developer app. */
+      clientId: z.string().regex(/^[0-9a-fA-F]{32}$/).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -31,6 +33,7 @@ export const signInWithSpotify = createServerFn({ method: "POST" })
       code: z.string().min(10),
       codeVerifier: z.string().min(20).max(200),
       redirectUri: z.string().url(),
+      clientId: z.string().regex(/^[0-9a-fA-F]{32}$/).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -50,15 +53,17 @@ export const signInWithSpotify = createServerFn({ method: "POST" })
     }
   });
 
+
 export const getSpotifyConnection = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("spotify_auth")
-      .select("display_name, spotify_user_id, email, scope, expires_at, updated_at")
+      .select("display_name, spotify_user_id, email, scope, expires_at, updated_at, client_id")
       .eq("user_id", context.userId)
       .maybeSingle();
+
 
     const { data: poll } = await supabaseAdmin
       .from("poll_state")
@@ -78,6 +83,8 @@ export const getSpotifyConnection = createServerFn({ method: "GET" })
       displayName: data?.display_name ?? data?.spotify_user_id ?? null,
       email: data?.email ?? null,
       connectedAt: data?.updated_at ?? null,
+      clientId: data?.client_id ?? null,
+      usesOwnApp: Boolean(data?.client_id),
       configured: Boolean(process.env["SPOTIFY_CLIENT_ID"]),
       appleConfigured: Boolean(
         process.env["APPLE_TEAM_ID"] && process.env["APPLE_KEY_ID"] && process.env["APPLE_PRIVATE_KEY"],
