@@ -734,6 +734,22 @@ function Playlists() {
                     <Skeleton key={index} className="h-12 w-full" />
                   ))}
                 </div>
+              ) : preview.isError ? (
+                <div className="space-y-3">
+                  <EmptyState
+                    title="Couldn't load matching tracks"
+                    hint={
+                      preview.error instanceof Error
+                        ? preview.error.message
+                        : "The match lookup failed. Try again."
+                    }
+                  />
+                  <div className="flex justify-center">
+                    <Button size="sm" variant="outline" onClick={() => void preview.refetch()}>
+                      Retry
+                    </Button>
+                  </div>
+                </div>
               ) : visibleCandidates.length === 0 ? (
                 <EmptyState
                   title={songSearch || artistSearch ? "No songs match that search" : "No measured tracks match"}
@@ -743,6 +759,7 @@ function Playlists() {
                       : "Widen the tempo, energy or danceability range, or pick a broader key."
                   }
                 />
+
               ) : (
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
                   {visibleCandidates.map(({ candidate, score }) => {
