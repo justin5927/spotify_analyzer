@@ -37,7 +37,7 @@ import { colorFor } from "@/lib/features";
 import {
   analyzePlaylists,
   buildFocusedPlaylist,
-  countFocusedMatches,
+  
   listSpotifyPlaylists,
   previewFocusedMatches,
   type FocusedCandidate,
@@ -77,7 +77,7 @@ function Playlists() {
   const fetchPlaylists = useServerFn(listSpotifyPlaylists);
   const analyze = useServerFn(analyzePlaylists);
   const createPlaylist = useServerFn(buildFocusedPlaylist);
-  const countMatches = useServerFn(countFocusedMatches);
+  
   const previewMatches = useServerFn(previewFocusedMatches);
   const [selected, setSelected] = useState<string[]>([]);
   /** Ordered URIs of the songs picked for the new playlist. */
