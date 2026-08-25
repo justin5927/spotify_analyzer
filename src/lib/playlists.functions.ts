@@ -83,6 +83,15 @@ export type PlaylistAnalysis = {
   unavailable?: string | null;
 };
 
+export type PlaylistSkip = { id: string; reason: string };
+
+export type PlaylistAnalysisResult = {
+  reports: PlaylistAnalysis[];
+  skipped: PlaylistSkip[];
+};
+
+
+
 export type BuildPlaylistResult =
   | { ok: true; playlistId: string; url: string; count: number }
   | { ok: false; message: string; needsReconnect?: boolean };
