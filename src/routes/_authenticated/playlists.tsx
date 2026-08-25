@@ -641,16 +641,17 @@ function Playlists() {
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {matchCount.isLoading
+                {preview.isLoading
                   ? "Counting matching tracks…"
-                  : matchCount.data
-                    ? `${formatNumber(matchCount.data.matches)} tracks match these filters${
-                        matchCount.data.matches < trackCount
+                  : preview.isError
+                    ? "Match lookup failed — retry below."
+                    : `${formatNumber(totalMatches)} tracks match these filters${
+                        totalMatches < trackCount
                           ? ` — fewer than the ${trackCount} requested`
                           : ""
-                      }.`
-                    : "Match count unavailable right now."}
+                      }.`}
               </p>
+
             </div>
             <Button
               disabled={buildPlaylist.isPending}
