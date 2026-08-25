@@ -2,15 +2,20 @@
 
 ## What's happening
 
-The mix builder currently shows "Match count unavailable right now" and "No measured tracks match" — so nothing can be selected. The data is there: 19,784 tracks have an ISRC and 19,774 of them join to measured tempo/energy/danceability rows.
+The mix builder shows "Match count unavailable right now" and "No measured tracks match" — so nothing can be selected. The data is fine: 19,784 tracks have an ISRC and 19,774 of them join to measured tempo/energy/danceability rows.
 
-The cause is how matching is done. Both the match counter and the candidate preview:
+There are two problems, and the first one alone breaks matching outright:
+
+**1. The matching code crashes.** In `src/lib/playlists.functions.ts`, three handlers (`countFocusedMatches`, `previewFocusedMatches`, and the filter path of `buildFocusedPlaylist`) reference `supabaseAdmin` without importing it inside the handler — it's a `Cannot find name 'supabaseAdmin'` error at lines 293, 425 and 700. Every enrichment lookup throws, so zero tracks ever match. Two related type errors sit in the same file (key normalization at line 29, and a nullable track id at line 738).
+
+**2. Matching is architecturally slow.** Both the counter and the preview:
 
 1. download the whole `tracks` table (20k rows, page by page),
-2. then fire ~66 sequential follow-up queries to pull enrichment in 300-ISRC chunks,
-3. then filter in JavaScript.
+2. fire ~66 sequential follow-up queries pulling enrichment in 300-ISRC chunks,
+3. filter in JavaScript.
 
-Two of these run in parallel on every filter change, which is slow enough to fail or hang. The same work as a single database join returns in ~2.5 ms.
+Two of those run in parallel on every filter change. The same work as a single database join returns in ~2.5 ms.
+
 
 ## Plan
 
