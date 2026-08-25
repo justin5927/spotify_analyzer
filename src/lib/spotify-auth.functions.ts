@@ -83,6 +83,8 @@ export const getSpotifyConnection = createServerFn({ method: "GET" })
       displayName: data?.display_name ?? data?.spotify_user_id ?? null,
       email: data?.email ?? null,
       connectedAt: data?.updated_at ?? null,
+      clientId: data?.client_id ?? null,
+      usesOwnApp: Boolean(data?.client_id),
       configured: Boolean(process.env["SPOTIFY_CLIENT_ID"]),
       appleConfigured: Boolean(
         process.env["APPLE_TEAM_ID"] && process.env["APPLE_KEY_ID"] && process.env["APPLE_PRIVATE_KEY"],
