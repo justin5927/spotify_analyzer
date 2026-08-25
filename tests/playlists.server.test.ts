@@ -92,4 +92,46 @@ describe("focused playlist matching", () => {
       ),
     ).toBe(false);
   });
+
+  test("matches root-key labels even when mode text or enharmonic spellings are present", () => {
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: 0.74,
+          danceability: 0.65,
+          songKey: "C# major",
+        },
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          key: "C#",
+        },
+      ),
+    ).toBe(true);
+
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: 0.74,
+          danceability: 0.65,
+          songKey: "Eb minor",
+        },
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          key: "D#",
+        },
+      ),
+    ).toBe(true);
+  });
 });
