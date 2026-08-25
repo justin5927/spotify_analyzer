@@ -84,6 +84,7 @@ function Playlists() {
   const [order, setOrder] = useState<string[]>([]);
   const [dragUri, setDragUri] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [trackSearch, setTrackSearch] = useState("");
   const [playlistName, setPlaylistName] = useState("Focused mix");
   const [key, setKey] = useState<string>("Any");
   const [trackCount, setTrackCount] = useState(50);
@@ -201,6 +202,14 @@ function Playlists() {
     () => preview.data?.candidates ?? [],
     [preview.data],
   );
+  const visibleCandidates = useMemo(() => {
+    const needle = trackSearch.trim().toLowerCase();
+    if (!needle) return candidates;
+    return candidates.filter((candidate) => {
+      const haystack = `${candidate.name} ${candidate.artistName ?? ""}`.toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [candidates, trackSearch]);
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
@@ -418,38 +427,48 @@ function Playlists() {
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-border/70 p-3">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold">Matching tracks</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {preview.isLoading
-                      ? "Loading matches…"
-                      : `${picked.length} of ${formatNumber(candidates.length)} selected${
-                          (preview.data?.total ?? 0) > candidates.length
-                            ? ` · showing the top ${candidates.length} of ${formatNumber(preview.data?.total ?? 0)}`
-                            : ""
-                        }`}
-                  </p>
+              <div className="mb-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold">Matching tracks</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {preview.isLoading
+                        ? "Loading matches…"
+                        : `${picked.length} of ${formatNumber(candidates.length)} selected${
+                            (preview.data?.total ?? 0) > candidates.length
+                              ? ` · showing the top ${candidates.length} of ${formatNumber(preview.data?.total ?? 0)}`
+                              : ""
+                          }`}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={candidates.length === 0}
+                      onClick={() =>
+                        setOrder(candidates.slice(0, trackCount).map((candidate) => candidate.uri))
+                      }
+                    >
+                      Select {Math.min(trackCount, candidates.length) || ""}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={picked.length === 0}
+                      onClick={() => setOrder([])}
+                    >
+                      Clear
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={candidates.length === 0}
-                    onClick={() =>
-                      setOrder(candidates.slice(0, trackCount).map((candidate) => candidate.uri))
-                    }
-                  >
-                    Select {Math.min(trackCount, candidates.length) || ""} 
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={picked.length === 0}
-                    onClick={() => setOrder([])}
-                  >
-                    Clear
-                  </Button>
+                <div className="relative">
+                  <Input
+                    value={trackSearch}
+                    onChange={(event) => setTrackSearch(event.target.value)}
+                    placeholder="Search song or artist"
+                    className="h-9"
+                  />
                 </div>
               </div>
 
@@ -459,14 +478,18 @@ function Playlists() {
                     <Skeleton key={index} className="h-12 w-full" />
                   ))}
                 </div>
-              ) : candidates.length === 0 ? (
+              ) : visibleCandidates.length === 0 ? (
                 <EmptyState
-                  title="No measured tracks match"
-                  hint="Widen the tempo, energy or danceability range, or pick a broader key."
+                  title={trackSearch ? "No songs match that search" : "No measured tracks match"}
+                  hint={
+                    trackSearch
+                      ? "Try another song or artist name, or widen the tempo and key filters."
+                      : "Widen the tempo, energy or danceability range, or pick a broader key."
+                  }
                 />
               ) : (
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
-                  {candidates.map((candidate) => {
+                  {visibleCandidates.map((candidate) => {
                     const active = picked.includes(candidate.uri);
                     return (
                       <li key={candidate.uri}>
