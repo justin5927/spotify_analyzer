@@ -14,9 +14,14 @@ export const SPOTIFY_SCOPES = [
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const API_BASE = "https://api.spotify.com/v1";
 
-export function getClientId(): string {
-  const id = process.env["SPOTIFY_CLIENT_ID"];
-  if (!id) throw new Error("SPOTIFY_CLIENT_ID is not configured");
+/**
+ * Every person brings their own Spotify developer app, so the client id comes
+ * from their own connection. The env var is only a legacy fallback for the
+ * accounts that connected before bring-your-own-app existed.
+ */
+export function resolveClientId(explicit?: string | null): string {
+  const id = explicit?.trim() || process.env["SPOTIFY_CLIENT_ID"];
+  if (!id) throw new Error("MISSING_CLIENT_ID");
   return id;
 }
 
@@ -24,9 +29,10 @@ export function buildAuthorizeUrl(input: {
   redirectUri: string;
   codeChallenge: string;
   state: string;
+  clientId?: string | null;
 }): string {
   const params = new URLSearchParams({
-    client_id: getClientId(),
+    client_id: resolveClientId(input.clientId),
     response_type: "code",
     redirect_uri: input.redirectUri,
     code_challenge_method: "S256",
@@ -37,6 +43,7 @@ export function buildAuthorizeUrl(input: {
   });
   return `https://accounts.spotify.com/authorize?${params.toString()}`;
 }
+
 
 export type TokenResponse = {
   access_token: string;
