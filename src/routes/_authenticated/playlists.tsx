@@ -151,64 +151,6 @@ function Playlists() {
     },
   });
 
-  const matchCount = useQuery({
-    queryKey: [
-      "focused-matches",
-      tempoMin,
-      tempoMax,
-      energyMin,
-      energyMax,
-      danceabilityMin,
-      danceabilityMax,
-      key,
-    ],
-    queryFn: () =>
-      countMatches({
-        data: {
-          tempoMin: effectiveFilters.tempoMin,
-          tempoMax: effectiveFilters.tempoMax,
-          energyMin: effectiveFilters.energyMin,
-          energyMax: effectiveFilters.energyMax,
-          danceabilityMin: effectiveFilters.danceabilityMin,
-          danceabilityMax: effectiveFilters.danceabilityMax,
-          ...(effectiveFilters.key ? { key: effectiveFilters.key } : {}),
-        },
-      }),
-    staleTime: 60_000,
-  });
-
-  const preview = useQuery({
-    queryKey: [
-      "focused-preview",
-      tempoMin,
-      tempoMax,
-      energyMin,
-      energyMax,
-      danceabilityMin,
-      danceabilityMax,
-      key,
-    ],
-    queryFn: () =>
-      previewMatches({
-        data: {
-          tempoMin: effectiveFilters.tempoMin,
-          tempoMax: effectiveFilters.tempoMax,
-          energyMin: effectiveFilters.energyMin,
-          energyMax: effectiveFilters.energyMax,
-          danceabilityMin: effectiveFilters.danceabilityMin,
-          danceabilityMax: effectiveFilters.danceabilityMax,
-          ...(effectiveFilters.key ? { key: effectiveFilters.key } : {}),
-          limit: 200,
-        },
-      }),
-    staleTime: 60_000,
-  });
-
-  const candidates = useMemo<FocusedCandidate[]>(
-    () => preview.data?.candidates ?? [],
-    [preview.data],
-  );
-
   const effectiveFilters = useMemo(
     () => ({
       tempoMin: tempoFilterEnabled ? tempoMin : 0,
@@ -221,6 +163,40 @@ function Playlists() {
     }),
     [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin],
   );
+
+  // Dragging a slider shouldn't fire a request per pixel.
+  const [queryFilters, setQueryFilters] = useState(effectiveFilters);
+  useEffect(() => {
+    const timer = setTimeout(() => setQueryFilters(effectiveFilters), 250);
+    return () => clearTimeout(timer);
+  }, [effectiveFilters]);
+
+  const preview = useQuery({
+    queryKey: ["focused-preview", queryFilters],
+    queryFn: () =>
+      previewMatches({
+        data: {
+          tempoMin: queryFilters.tempoMin,
+          tempoMax: queryFilters.tempoMax,
+          energyMin: queryFilters.energyMin,
+          energyMax: queryFilters.energyMax,
+          danceabilityMin: queryFilters.danceabilityMin,
+          danceabilityMax: queryFilters.danceabilityMax,
+          ...(queryFilters.key ? { key: queryFilters.key } : {}),
+          limit: 200,
+        },
+      }),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+  const candidates = useMemo<FocusedCandidate[]>(
+    () => preview.data?.candidates ?? [],
+    [preview.data],
+  );
+
+  const totalMatches = preview.data?.total ?? 0;
+
 
   const visibleCandidates = useMemo(() => {
     const songNeedle = songSearch.trim().toLowerCase();
