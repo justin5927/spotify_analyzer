@@ -246,6 +246,11 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
         const message = error instanceof Error ? error.message : String(error);
         // Tokens minted before the playlist scopes were added come back 403.
         if (message.includes("(403)")) return { playlists: out, needsReconnect: true };
+        // Rate limited: keep whatever we already have instead of blanking the page.
+        const retry = rateLimitRetrySeconds(error);
+        if (retry !== null) {
+          return { playlists: out, needsReconnect: false, rateLimitedSeconds: retry };
+        }
         throw error;
       }
       for (const item of page.items ?? []) {
