@@ -203,7 +203,17 @@ export type PlaylistListResult = {
   probeFailures?: number;
   /** How many playlists Spotify returned before filtering. */
   fetched?: number;
+  /** Set when Spotify rate limited us; seconds until requests are accepted again. */
+  rateLimitedSeconds?: number;
 };
+
+/** Pulls the retry-after seconds out of a Spotify rate-limit error, if it is one. */
+function rateLimitRetrySeconds(error: unknown): number | null {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!message.includes("rate limited")) return null;
+  const match = /retry after (\d+)s/.exec(message);
+  return match?.[1] ? Number(match[1]) : 0;
+}
 
 /** The playlists on the signed-in Spotify account, owned and followed. */
 export const listSpotifyPlaylists = createServerFn({ method: "POST" })
@@ -236,6 +246,11 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
         const message = error instanceof Error ? error.message : String(error);
         // Tokens minted before the playlist scopes were added come back 403.
         if (message.includes("(403)")) return { playlists: out, needsReconnect: true };
+        // Rate limited: keep whatever we already have instead of blanking the page.
+        const retry = rateLimitRetrySeconds(error);
+        if (retry !== null) {
+          return { playlists: out, needsReconnect: false, rateLimitedSeconds: retry };
+        }
         throw error;
       }
       for (const item of page.items ?? []) {
@@ -256,11 +271,30 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
 
     // Drop only what Spotify explicitly refuses; transient probe failures keep the playlist.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
-    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, (id) =>
-      spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token),
-    );
+    // Once Spotify rate limits us, stop probing entirely — every extra call
+    // just extends the cooldown — and keep the remaining playlists.
+    let rateLimited: number | null = null;
+    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, async (id) => {
+      if (rateLimited !== null) return;
+      try {
+        return await spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token);
+      } catch (error) {
+        const retry = rateLimitRetrySeconds(error);
+        if (retry !== null) {
+          rateLimited = retry;
+          return;
+        }
+        throw error;
+      }
+    });
 
-    return { playlists: accessible, needsReconnect: false, probeFailures, fetched: out.length };
+    return {
+      playlists: accessible,
+      needsReconnect: false,
+      probeFailures,
+      fetched: out.length,
+      ...(rateLimited !== null ? { rateLimitedSeconds: rateLimited as number } : {}),
+    };
   });
 
 /**
