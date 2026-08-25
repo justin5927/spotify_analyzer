@@ -275,7 +275,11 @@ function Playlists() {
     );
   }
 
-  const results = report.data ?? [];
+  const results = report.data?.reports ?? [];
+  const skipped = report.data?.skipped ?? [];
+  const playlistName2 = (id: string) =>
+    playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
+
 
   return (
     <AppShell>
@@ -728,6 +732,38 @@ function Playlists() {
         )}
 
         {report.isPending && <Skeleton className="h-64 w-full rounded-xl" />}
+
+        {!report.isPending && skipped.length > 0 && (
+          <Panel title="Some playlists couldn't be analyzed">
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {skipped.map((item) => (
+                <li key={item.id}>
+                  <span className="text-foreground">{playlistName2(item.id)}</span> — {item.reason}
+                </li>
+              ))}
+            </ul>
+            <Button
+              size="sm"
+              className="mt-3"
+              onClick={() => void navigate({ to: "/data" })}
+            >
+              Reconnect Spotify
+            </Button>
+          </Panel>
+        )}
+
+        {!report.isPending &&
+          report.isSuccess &&
+          results.length > 0 &&
+          results.every((row) => row.measuredTempo === 0 && row.measuredEnergy === 0) && (
+            <Panel title="No measurements yet">
+              <p className="text-sm text-muted-foreground">
+                These playlists loaded fine, but none of their songs have tempo or energy readings
+                yet. Leave the app open — the analyzer measures preview clips in the background.
+              </p>
+            </Panel>
+          )}
+
 
         {results.length > 0 && !report.isPending && (
           <>
