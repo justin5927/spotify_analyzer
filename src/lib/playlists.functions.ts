@@ -149,8 +149,9 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
     // Drop only what Spotify explicitly refuses; transient probe failures keep the playlist.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
     const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, (id) =>
-      spotifyRequest(`/playlists/${id}/tracks?limit=1&fields=total`, token),
+      spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token),
     );
+
     return { playlists: accessible, needsReconnect: false, probeFailures, fetched: out.length };
   });
 
