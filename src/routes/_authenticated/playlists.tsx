@@ -940,6 +940,13 @@ function Playlists() {
             className="mb-4 max-w-xs"
           />
 
+          {playlists.data?.rateLimitedSeconds !== undefined && (
+            <div className="mb-4 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground">
+              Spotify is rate limiting this account. Showing what loaded so far — try again in about{" "}
+              {Math.max(1, Math.round((playlists.data.rateLimitedSeconds ?? 0) / 60))} minutes.
+            </div>
+          )}
+
           {playlists.data?.needsReconnect && (
             <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <p>
