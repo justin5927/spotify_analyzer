@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { getSpotifyConnection, startSpotifyAuth } from "@/lib/spotify-auth.functions";
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
+import { CLIENT_ID_KEY, friendlySpotifyError, isValidClientId } from "@/lib/spotify-errors";
 
 /**
  * Re-runs the Spotify authorization so the stored token picks up scopes that
