@@ -165,12 +165,14 @@ async function matchFocusedTracks(
   limit: number,
 ): Promise<{ rows: FocusedMatchRow[]; total: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const rpc = supabaseAdmin.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const client = supabaseAdmin as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  };
 
-  const { data, error } = await rpc("match_focused_tracks", {
+  const { data, error } = await client.rpc("match_focused_tracks", {
     p_tempo_min: filters.tempoMin,
     p_tempo_max: filters.tempoMax,
     p_energy_min: filters.energyMin,
@@ -180,6 +182,7 @@ async function matchFocusedTracks(
     p_key: filters.key ?? null,
     p_limit: limit,
   });
+
 
   if (error) throw new Error(error.message);
 
