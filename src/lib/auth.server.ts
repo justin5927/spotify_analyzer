@@ -74,6 +74,7 @@ export async function signInWithSpotifyCode(input: {
   code: string;
   codeVerifier: string;
   redirectUri: string;
+  clientId?: string | null;
 }) {
   const { tokens, profile } = await exchangeAuthorizationCode(input);
   const spotifyUserId = profile.id;
