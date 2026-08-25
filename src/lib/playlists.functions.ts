@@ -203,7 +203,17 @@ export type PlaylistListResult = {
   probeFailures?: number;
   /** How many playlists Spotify returned before filtering. */
   fetched?: number;
+  /** Set when Spotify rate limited us; seconds until requests are accepted again. */
+  rateLimitedSeconds?: number;
 };
+
+/** Pulls the retry-after seconds out of a Spotify rate-limit error, if it is one. */
+function rateLimitRetrySeconds(error: unknown): number | null {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!message.includes("rate limited")) return null;
+  const match = /retry after (\d+)s/.exec(message);
+  return match?.[1] ? Number(match[1]) : 0;
+}
 
 /** The playlists on the signed-in Spotify account, owned and followed. */
 export const listSpotifyPlaylists = createServerFn({ method: "POST" })
