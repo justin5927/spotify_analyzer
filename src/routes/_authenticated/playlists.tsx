@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ListMusic, Music4 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -86,19 +86,20 @@ function Playlists() {
   const [search, setSearch] = useState("");
   const [songSearch, setSongSearch] = useState("");
   const [artistSearch, setArtistSearch] = useState("");
-  const [playlistName, setPlaylistName] = useState("Focused mix");
+  const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
   const [keyFilterEnabled, setKeyFilterEnabled] = useState(true);
   const [trackCount, setTrackCount] = useState(50);
-  const [tempoMin, setTempoMin] = useState(100);
-  const [tempoMax, setTempoMax] = useState(130);
+  const [tempoMin, setTempoMin] = useState(0);
+  const [tempoMax, setTempoMax] = useState(220);
   const [tempoFilterEnabled, setTempoFilterEnabled] = useState(true);
-  const [energyMin, setEnergyMin] = useState(0.45);
-  const [energyMax, setEnergyMax] = useState(0.9);
+  const [energyMin, setEnergyMin] = useState(0);
+  const [energyMax, setEnergyMax] = useState(1);
   const [energyFilterEnabled, setEnergyFilterEnabled] = useState(true);
-  const [danceabilityMin, setDanceabilityMin] = useState(0.4);
-  const [danceabilityMax, setDanceabilityMax] = useState(0.9);
+  const [danceabilityMin, setDanceabilityMin] = useState(0);
+  const [danceabilityMax, setDanceabilityMax] = useState(1);
   const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
+  const initializedRangeDefaults = useRef(false);
 
   const playlists = useQuery({
     queryKey: ["spotify-playlists"],
@@ -290,6 +291,19 @@ function Playlists() {
     };
   }, [candidates]);
 
+  useEffect(() => {
+    if (initializedRangeDefaults.current) return;
+    if (candidates.length === 0) return;
+
+    setTempoMin(numericRanges.tempo.min);
+    setTempoMax(numericRanges.tempo.max);
+    setEnergyMin(numericRanges.energy.min);
+    setEnergyMax(numericRanges.energy.max);
+    setDanceabilityMin(numericRanges.danceability.min);
+    setDanceabilityMax(numericRanges.danceability.max);
+    initializedRangeDefaults.current = true;
+  }, [candidates.length, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.tempo.max, numericRanges.tempo.min]);
+
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
 
@@ -377,7 +391,7 @@ function Playlists() {
           </p>
         </header>
 
-        <Panel title="Build a focused playlist" description="Match songs by tempo, energy, danceability and key. This pulls the closest audio profile from your tracked library and builds a Spotify playlist for it.">
+        <Panel title="Build a playlist" description="Match songs by tempo, energy, danceability and key. This pulls the closest audio profile from your tracked library and builds a Spotify playlist for it.">
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
               <div>
@@ -443,7 +457,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo min
+                    Tempo min ({fmt(numericRanges.tempo.min, 0)})
                   </label>
                   <button
                     type="button"
@@ -473,7 +487,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo max
+                    Tempo max ({fmt(numericRanges.tempo.max, 0)})
                   </label>
                   <button
                     type="button"
@@ -503,7 +517,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy min
+                    Energy min ({fmt(numericRanges.energy.min, 2)})
                   </label>
                   <button
                     type="button"
@@ -534,7 +548,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy max
+                    Energy max ({fmt(numericRanges.energy.max, 2)})
                   </label>
                   <button
                     type="button"
@@ -565,7 +579,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance min
+                    Dance min ({fmt(numericRanges.danceability.min, 2)})
                   </label>
                   <button
                     type="button"
@@ -598,7 +612,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance max
+                    Dance max ({fmt(numericRanges.danceability.max, 2)})
                   </label>
                   <button
                     type="button"
@@ -648,6 +662,18 @@ function Playlists() {
                     {option}
                   </Button>
                 ))}
+                <Input
+                  type="number"
+                  min={10}
+                  max={100}
+                  value={trackCount}
+                  onChange={(event) => {
+                    const nextValue = Number(event.target.value);
+                    if (Number.isNaN(nextValue)) return;
+                    setTrackCount(Math.min(Math.max(nextValue, 10), 100));
+                  }}
+                  className="w-24"
+                />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 {matchCount.isLoading

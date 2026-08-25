@@ -116,7 +116,39 @@ export type PlaylistAnalysisResult = {
   skipped: PlaylistSkip[];
 };
 
+async function fetchAllMeasuredTracks() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+  const rows: Array<{
+    track_id: string | null;
+    isrc: string | null;
+    spotify_uri: string | null;
+    name: string | null;
+    artist_name: string | null;
+    album_image_url: string | null;
+  }> = [];
+
+  let offset = 0;
+  const pageSize = 1000;
+
+  while (true) {
+    const { data, error } = await supabaseAdmin
+      .from("tracks")
+      .select("track_id, isrc, spotify_uri, name, artist_name, album_image_url")
+      .not("isrc", "is", null)
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw error;
+
+    const chunk = (data ?? []) as typeof rows;
+    rows.push(...chunk);
+
+    if (chunk.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return rows;
+}
 
 export type BuildPlaylistResult =
   | { ok: true; playlistId: string; url: string; count: number }
@@ -233,15 +265,9 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
     let uris: string[] = data.uris ?? [];
 
     if (!data.uris) {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: trackRows } = await supabaseAdmin
-      .from("tracks")
-      .select("track_id, isrc, spotify_uri")
-      .not("isrc", "is", null)
-      .limit(20000);
+    const trackRows = await fetchAllMeasuredTracks();
 
-
-    const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
+    const isrcs = [...new Set(trackRows.map((row) => row.isrc).filter(Boolean) as string[])];
     const featureMap = new Map<string, { tempo: number | null; energy: number | null; danceability: number | null; songKey: string | null }>();
 
     for (let i = 0; i < isrcs.length; i += 300) {
@@ -371,14 +397,9 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<{ matches: number }> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: trackRows } = await supabaseAdmin
-      .from("tracks")
-      .select("isrc")
-      .not("isrc", "is", null)
-      .limit(20000);
+    const trackRows = await fetchAllMeasuredTracks();
 
-    const isrcs = [...new Set((trackRows ?? []).map((row) => row.isrc).filter(Boolean) as string[])];
+    const isrcs = [...new Set(trackRows.map((row) => row.isrc).filter(Boolean) as string[])];
     let matches = 0;
 
     for (let i = 0; i < isrcs.length; i += 300) {
@@ -649,14 +670,7 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<{ candidates: FocusedCandidate[]; total: number }> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: trackRows } = await supabaseAdmin
-      .from("tracks")
-      .select("track_id, isrc, spotify_uri, name, artist_name, album_image_url")
-      .not("isrc", "is", null)
-      .limit(20000);
-
-    const rows = trackRows ?? [];
+    const rows = await fetchAllMeasuredTracks();
     const isrcs = [...new Set(rows.map((row) => row.isrc).filter(Boolean) as string[])];
     const featureMap = new Map<
       string,
