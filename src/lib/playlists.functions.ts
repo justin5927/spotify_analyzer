@@ -592,7 +592,7 @@ export const analyzePlaylists = createServerFn({ method: "POST" })
       });
     }
 
-    return results;
+    return { reports: results, skipped };
   });
 
 export type FocusedCandidate = {
