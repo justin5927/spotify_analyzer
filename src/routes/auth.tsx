@@ -47,6 +47,15 @@ function AuthPage() {
   const handled = useRef(false);
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // Remember the developer app between visits so a returning friend never has
+  // to repeat the setup.
+  useEffect(() => {
+    setClientId(localStorage.getItem(CLIENT_ID_KEY) ?? "");
+  }, []);
 
   // Popup handoff: the preview runs in an iframe whose storage is partitioned
   // away from top-level windows, so the popup receives the PKCE values in the
@@ -57,10 +66,13 @@ function AuthPage() {
     if (!hash.startsWith("#pkce=")) return;
     handled.current = true;
     try {
-      const [verifier, state, encodedUrl] = decodeURIComponent(hash.slice("#pkce=".length)).split("|");
+      const [verifier, state, handedClientId, encodedUrl] = decodeURIComponent(
+        hash.slice("#pkce=".length),
+      ).split("|");
       if (!verifier || !state || !encodedUrl) throw new Error("bad handoff");
       localStorage.setItem(PKCE_VERIFIER_KEY, verifier);
       localStorage.setItem(PKCE_STATE_KEY, state);
+      if (handedClientId) localStorage.setItem(CLIENT_ID_KEY, handedClientId);
       window.history.replaceState({}, "", window.location.pathname);
       window.location.replace(decodeURIComponent(encodedUrl));
     } catch {
@@ -68,6 +80,7 @@ function AuthPage() {
       handled.current = false;
     }
   }, []);
+
 
   // Already signed in? Go straight to the dashboard.
   useEffect(() => {
