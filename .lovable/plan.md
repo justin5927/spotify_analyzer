@@ -8,14 +8,10 @@ The cost is a one-time ~3 minute setup per person, which the app will walk them 
 
 ## The new sign-up flow
 
-Landing screen keeps the same pitch, but the sign-in area becomes a two-step flow:
+Landing screen keeps the same pitch, but before connecting Spotify everyone goes through the same guided setup — there is no shared-app option:
 
 ```text
-Step 1  Choose how to connect
-        ( ) I was given access to the SoundMetrics app   <- the 25 slots
-        ( ) Use my own Spotify app (no waiting)          <- unlimited
-
-Step 2  [only for "my own"] Guided setup
+Set up your own Spotify app (one time, ~3 min)
         1. Open the Spotify Developer Dashboard -> Create app
         2. Name it anything, e.g. "My SoundMetrics"
         3. Redirect URI -> copy this exact value:  [ https://.../auth ] (copy button)
@@ -27,7 +23,8 @@ The Client ID is safe to paste — the flow uses PKCE, so no client secret is ev
 
 After that, sign-in continues exactly as it does today: Spotify consent, account created, history starts collecting.
 
-Returning users don't see any of this. Their choice is remembered with their account, and the Data page gains a small "Spotify app: your own app / shared app" line with a way to switch or re-enter a Client ID if they ever delete their developer app.
+Returning users don't see any of this. Their Client ID is remembered with their account, and the Data page gains a small "Your Spotify app" line with a way to re-enter a Client ID if they ever delete their developer app.
+
 
 ## Guardrails
 
