@@ -10,6 +10,8 @@ export const startSpotifyAuth = createServerFn({ method: "POST" })
       redirectUri: z.string().url(),
       codeChallenge: z.string().min(20).max(200),
       state: z.string().min(8).max(128),
+      /** The person's own Spotify developer app. */
+      clientId: z.string().regex(/^[0-9a-fA-F]{32}$/).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -31,6 +33,7 @@ export const signInWithSpotify = createServerFn({ method: "POST" })
       code: z.string().min(10),
       codeVerifier: z.string().min(20).max(200),
       redirectUri: z.string().url(),
+      clientId: z.string().regex(/^[0-9a-fA-F]{32}$/).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -49,6 +52,7 @@ export const signInWithSpotify = createServerFn({ method: "POST" })
       return { ok: false as const, displayName: null, session: null, error: message };
     }
   });
+
 
 export const getSpotifyConnection = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
