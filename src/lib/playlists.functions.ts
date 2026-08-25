@@ -271,11 +271,30 @@ export const listSpotifyPlaylists = createServerFn({ method: "POST" })
 
     // Drop only what Spotify explicitly refuses; transient probe failures keep the playlist.
     const { filterAccessiblePlaylists } = await import("@/lib/playlists.server");
-    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, (id) =>
-      spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token),
-    );
+    // Once Spotify rate limits us, stop probing entirely — every extra call
+    // just extends the cooldown — and keep the remaining playlists.
+    let rateLimited: number | null = null;
+    const { items: accessible, probeFailures } = await filterAccessiblePlaylists(out, async (id) => {
+      if (rateLimited !== null) return;
+      try {
+        return await spotifyRequest(`/playlists/${id}/items?limit=1&fields=total`, token);
+      } catch (error) {
+        const retry = rateLimitRetrySeconds(error);
+        if (retry !== null) {
+          rateLimited = retry;
+          return;
+        }
+        throw error;
+      }
+    });
 
-    return { playlists: accessible, needsReconnect: false, probeFailures, fetched: out.length };
+    return {
+      playlists: accessible,
+      needsReconnect: false,
+      probeFailures,
+      fetched: out.length,
+      ...(rateLimited !== null ? { rateLimitedSeconds: rateLimited as number } : {}),
+    };
   });
 
 /**
