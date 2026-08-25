@@ -172,6 +172,7 @@ async function matchFocusedTracks(
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
   };
 
+  console.log("[match] client keys", typeof client, typeof client.rpc, Object.keys(client as object).slice(0,20).join(","));
   const { data, error } = await client.rpc("match_focused_tracks", {
     p_tempo_min: filters.tempoMin,
     p_tempo_max: filters.tempoMax,
