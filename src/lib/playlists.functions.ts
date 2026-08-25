@@ -57,14 +57,33 @@ export function matchesAudioProfile(
   const key = normalizeKey(track.songKey);
   const targetKey = normalizeKey(filters.key ?? null);
 
-  if (filters.tempoMin !== null && filters.tempoMin !== undefined && tempo !== null && tempo < filters.tempoMin) return false;
-  if (filters.tempoMax !== null && filters.tempoMax !== undefined && tempo !== null && tempo > filters.tempoMax) return false;
-  if (filters.energyMin !== null && filters.energyMin !== undefined && energy !== null && energy < filters.energyMin) return false;
-  if (filters.energyMax !== null && filters.energyMax !== undefined && energy !== null && energy > filters.energyMax) return false;
-  if (filters.danceabilityMin !== null && filters.danceabilityMin !== undefined && danceability !== null && danceability < filters.danceabilityMin) return false;
-  if (filters.danceabilityMax !== null && filters.danceabilityMax !== undefined && danceability !== null && danceability > filters.danceabilityMax) return false;
+  const tempoFilterIsOpen = (filters.tempoMin ?? 0) <= 0 && (filters.tempoMax ?? 300) >= 300;
+  const energyFilterIsOpen = (filters.energyMin ?? 0) <= 0 && (filters.energyMax ?? 1) >= 1;
+  const danceabilityFilterIsOpen =
+    (filters.danceabilityMin ?? 0) <= 0 && (filters.danceabilityMax ?? 1) >= 1;
+
+  if (tempo !== null) {
+    if (filters.tempoMin !== null && filters.tempoMin !== undefined && tempo < filters.tempoMin) return false;
+    if (filters.tempoMax !== null && filters.tempoMax !== undefined && tempo > filters.tempoMax) return false;
+  } else if (!tempoFilterIsOpen) {
+    return false;
+  }
+
+  if (energy !== null) {
+    if (filters.energyMin !== null && filters.energyMin !== undefined && energy < filters.energyMin) return false;
+    if (filters.energyMax !== null && filters.energyMax !== undefined && energy > filters.energyMax) return false;
+  } else if (!energyFilterIsOpen) {
+    return false;
+  }
+
+  if (danceability !== null) {
+    if (filters.danceabilityMin !== null && filters.danceabilityMin !== undefined && danceability < filters.danceabilityMin) return false;
+    if (filters.danceabilityMax !== null && filters.danceabilityMax !== undefined && danceability > filters.danceabilityMax) return false;
+  } else if (!danceabilityFilterIsOpen) {
+    return false;
+  }
+
   if (targetKey && (!key || key !== targetKey)) return false;
-  if (tempo === null || energy === null || danceability === null) return false;
   return true;
 }
 

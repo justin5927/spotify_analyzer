@@ -651,17 +651,6 @@ function Playlists() {
                 Number of tracks
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                {[10, 25, 50, 75, 100].map((option) => (
-                  <Button
-                    key={option}
-                    type="button"
-                    size="sm"
-                    variant={trackCount === option ? "default" : "outline"}
-                    onClick={() => setTrackCount(option)}
-                  >
-                    {option}
-                  </Button>
-                ))}
                 <Input
                   type="number"
                   min={10}
@@ -672,7 +661,7 @@ function Playlists() {
                     if (Number.isNaN(nextValue)) return;
                     setTrackCount(Math.min(Math.max(nextValue, 10), 100));
                   }}
-                  className="w-24"
+                  className="w-28"
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">

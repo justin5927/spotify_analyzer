@@ -134,4 +134,26 @@ describe("focused playlist matching", () => {
       ),
     ).toBe(true);
   });
+
+  test("keeps tracks visible when filters are wide open and some metrics are missing", () => {
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: null,
+          danceability: 0.65,
+          songKey: null,
+        },
+        {
+          tempoMin: 0,
+          tempoMax: 300,
+          energyMin: 0,
+          energyMax: 1,
+          danceabilityMin: 0,
+          danceabilityMax: 1,
+          key: null,
+        },
+      ),
+    ).toBe(true);
+  });
 });
