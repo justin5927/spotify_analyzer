@@ -22,8 +22,34 @@ export function matchesAudioProfile(
   },
   filters: AudioProfileFilters,
 ): boolean {
-  const normalizeKey = (value: string | null | undefined) =>
-    value?.toUpperCase().replace(/♯/g, "#").replace(/♭/g, "b").trim() ?? null;
+  const normalizeKey = (value: string | null | undefined) => {
+    const raw = value?.toUpperCase().replace(/♯/g, "#").replace(/♭/g, "b").trim() ?? null;
+    if (!raw) return null;
+
+    const root = raw.split(/\s+/)[0].replace(/[^A-G#B]/g, "");
+    const map: Record<string, string> = {
+      C: "C",
+      "C#": "C#",
+      CB: "B",
+      DB: "C#",
+      D: "D",
+      "D#": "D#",
+      EB: "D#",
+      E: "E",
+      F: "F",
+      "F#": "F#",
+      GB: "F#",
+      G: "G",
+      "G#": "G#",
+      AB: "G#",
+      A: "A",
+      "A#": "A#",
+      BB: "A#",
+      B: "B",
+    };
+
+    return map[root] ?? root;
+  };
 
   const tempo = typeof track.tempo === "number" ? track.tempo : null;
   const energy = typeof track.energy === "number" ? track.energy : null;
