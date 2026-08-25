@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Activity, Loader2 } from "lucide-react";
+import { Activity, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { signInWithSpotify, startSpotifyAuth } from "@/lib/spotify-auth.functions";
+import { CLIENT_ID_KEY, friendlySpotifyError, isValidClientId } from "@/lib/spotify-errors";
 import { codeChallengeFrom, PKCE_STATE_KEY, PKCE_VERIFIER_KEY, randomToken } from "@/lib/pkce";
 import {
   PreviewClock,
@@ -15,6 +17,7 @@ import {
   PreviewStats,
   PreviewTimeline,
 } from "@/components/auth-preview";
+
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
