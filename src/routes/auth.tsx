@@ -312,19 +312,103 @@ function AuthPage() {
             </li>
           </ul>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button
-              className="w-full sm:w-auto sm:min-w-[220px]"
-              onClick={() => void signIn()}
-              disabled={busy || finishing}
-            >
-              {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Continue with your Spotify
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Your data stays private to your account and updates in the background.
+          <div className="mt-8 rounded-xl border border-border bg-card p-5">
+            <h2 className="font-display text-base font-semibold">Connect with your own Spotify app</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Spotify only lets a single app track 25 people, so everyone here uses their own
+              free developer app. It takes about two minutes, once.
             </p>
+
+            <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  1
+                </span>
+                <span>
+                  Open the{" "}
+                  <a
+                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+                    href="https://developer.spotify.com/dashboard/create"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Spotify developer dashboard
+                    <ExternalLink className="h-3 w-3" />
+                  </a>{" "}
+                  and create an app (any name, tick the Web API box).
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  2
+                </span>
+                <span className="min-w-0">
+                  Add this exact Redirect URI in the app's settings:
+                  <span className="mt-2 flex items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-xs text-foreground">
+                      {typeof window === "undefined" ? "/auth" : `${window.location.origin}/auth`}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(`${window.location.origin}/auth`);
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1500);
+                      }}
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? "Copied" : "Copy"}
+                    </Button>
+                  </span>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  3
+                </span>
+                <span>
+                  In the app's <strong className="text-foreground">User Management</strong> tab, add
+                  your own Spotify name and email so it can read your history.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  4
+                </span>
+                <span>Copy the app's Client ID and paste it below.</span>
+              </li>
+            </ol>
+
+            <div className="mt-5 space-y-3">
+              <Input
+                value={clientId}
+                onChange={(event) => {
+                  setClientId(event.target.value);
+                  if (problem) setProblem(null);
+                }}
+                placeholder="Spotify Client ID"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Spotify Client ID"
+                className="font-mono text-sm"
+              />
+              {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
+              <Button
+                className="w-full"
+                onClick={() => void signIn()}
+                disabled={busy || finishing}
+              >
+                {busy || finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Continue with your Spotify
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Your data stays private to your account and updates in the background.
+              </p>
+            </div>
           </div>
+
         </div>
 
         {/* Right: preview dashboard */}
