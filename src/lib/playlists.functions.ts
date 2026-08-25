@@ -307,6 +307,7 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
 
     if (!data.uris) {
       const { rows } = await matchFocusedTracks(
+        context.supabase,
         {
           tempoMin: data.tempoMin,
           tempoMax: data.tempoMax,
@@ -401,8 +402,9 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
       key: z.string().trim().optional(),
     }),
   )
-  .handler(async ({ data }): Promise<{ matches: number }> => {
+  .handler(async ({ data, context }): Promise<{ matches: number }> => {
     const { total } = await matchFocusedTracks(
+      context.supabase,
       {
         tempoMin: data.tempoMin,
         tempoMax: data.tempoMax,
@@ -655,8 +657,9 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
       limit: z.number().int().min(1).max(200).default(200),
     }),
   )
-  .handler(async ({ data }): Promise<{ candidates: FocusedCandidate[]; total: number }> => {
+  .handler(async ({ data, context }): Promise<{ candidates: FocusedCandidate[]; total: number }> => {
     const { rows, total } = await matchFocusedTracks(
+      context.supabase,
       {
         tempoMin: data.tempoMin,
         tempoMax: data.tempoMax,
