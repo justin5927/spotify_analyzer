@@ -717,30 +717,50 @@ function Playlists() {
                     </Button>
                   </div>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <label className="mb-1 block text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Song
-                    </label>
-                    <Input
-                      value={songSearch}
-                      onChange={(event) => setSongSearch(event.target.value)}
-                      placeholder="Search song"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="mb-1 block text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Artist
-                    </label>
-                    <Input
-                      value={artistSearch}
-                      onChange={(event) => setArtistSearch(event.target.value)}
-                      placeholder="Search artist"
-                      className="h-9"
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <label className="block text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Find similar to a song or artist
+                  </label>
+                  <Input
+                    value={librarySearch}
+                    onChange={(event) => setLibrarySearch(event.target.value)}
+                    placeholder="Search your library…"
+                    className="h-9"
+                  />
+                  {seed && (
+                    <div className="flex items-center gap-2 rounded-lg border border-primary/50 bg-primary/10 px-2 py-1.5 text-xs">
+                      <span className="min-w-0 flex-1 truncate">
+                        Similar to <span className="font-medium">{seed.name}</span>
+                        {seed.artistName ? ` · ${seed.artistName}` : ""}
+                      </span>
+                      <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setSeed(null)}>
+                        Clear
+                      </Button>
+                    </div>
+                  )}
+                  {searchTerm.length > 0 && (libraryResults.data?.results.length ?? 0) > 0 && (
+                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border/60 p-1">
+                      {libraryResults.data?.results.map((result) => (
+                        <li key={result.trackId}>
+                          <button
+                            type="button"
+                            className="w-full truncate rounded px-2 py-1 text-left text-xs hover:bg-elevated/60"
+                            onClick={() => {
+                              setSeed(result);
+                              setLibrarySearch("");
+                            }}
+                          >
+                            {result.name}
+                            <span className="text-muted-foreground">
+                              {result.artistName ? ` · ${result.artistName}` : ""}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
+
               </div>
 
               {preview.isLoading ? (
