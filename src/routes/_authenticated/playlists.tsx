@@ -675,8 +675,11 @@ function Playlists() {
 
             </div>
             <Button
-              disabled={buildPlaylist.isPending}
-              onClick={() => void buildPlaylist.mutateAsync()}
+              disabled={buildPlaylist.isPending || (!hasCriteria && picked.length === 0)}
+              onClick={() => {
+                setCreated(null);
+                void buildPlaylist.mutateAsync();
+              }}
             >
               {buildPlaylist.isPending
                 ? "Creating…"
@@ -685,6 +688,29 @@ function Playlists() {
                   : `Create playlist (${trackCount})`}
             </Button>
           </div>
+
+          {created && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm">
+              <span>
+                Created <span className="font-medium">{created.name}</span> with {created.count}{" "}
+                tracks in your Spotify account.
+              </span>
+              <span className="flex items-center gap-2">
+                <a
+                  href={created.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-primary underline underline-offset-4"
+                >
+                  Open in Spotify
+                </a>
+                <Button size="sm" variant="ghost" onClick={() => setCreated(null)}>
+                  Dismiss
+                </Button>
+              </span>
+            </div>
+          )}
+
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-border/70 p-3">
