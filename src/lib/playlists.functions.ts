@@ -757,8 +757,8 @@ export const getLibraryBounds = createServerFn({ method: "POST" })
 
     return {
       maxTempo: Math.max(1, Math.ceil(Number(row?.max_tempo ?? 220))),
-      maxEnergy: Math.min(1, Math.max(0.1, Number(row?.max_energy ?? 1))),
-      maxDanceability: Math.min(1, Math.max(0.1, Number(row?.max_danceability ?? 1))),
+      maxEnergy: Math.min(1, Math.max(0.1, Math.ceil(Number(row?.max_energy ?? 1) * 100) / 100)),
+      maxDanceability: Math.min(1, Math.max(0.1, Math.ceil(Number(row?.max_danceability ?? 1) * 100) / 100)),
       measured: Number(row?.measured ?? 0),
     };
   });
