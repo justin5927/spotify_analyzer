@@ -40,6 +40,9 @@ import {
   
   listSpotifyPlaylists,
   previewFocusedMatches,
+  getLibraryBounds,
+  searchLibraryTracks,
+
   type FocusedCandidate,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
