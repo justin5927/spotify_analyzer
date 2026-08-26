@@ -82,6 +82,9 @@ function Playlists() {
   const createPlaylist = useServerFn(buildFocusedPlaylist);
   
   const previewMatches = useServerFn(previewFocusedMatches);
+  const libraryBounds = useServerFn(getLibraryBounds);
+  const searchLibrary = useServerFn(searchLibraryTracks);
+
   const [selected, setSelected] = useState<string[]>([]);
   /** Ordered URIs of the songs picked for the new playlist. */
   const [order, setOrder] = useState<string[]>([]);
