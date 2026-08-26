@@ -662,16 +662,19 @@ function Playlists() {
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {preview.isLoading
-                  ? "Counting matching tracks…"
-                  : preview.isError
-                    ? "Match lookup failed — retry below."
-                    : `${formatNumber(totalMatches)} tracks match these filters${
-                        totalMatches < trackCount
-                          ? ` — fewer than the ${trackCount} requested`
-                          : ""
-                      }.`}
+                {!hasCriteria
+                  ? "Turn on a filter or search for a song to see matches from your library."
+                  : preview.isLoading
+                    ? "Counting matching tracks…"
+                    : preview.isError
+                      ? "Match lookup failed — retry below."
+                      : `${formatNumber(totalMatches)} tracks match these filters${
+                          totalMatches < trackCount
+                            ? ` — fewer than the ${trackCount} requested`
+                            : ""
+                        }.`}
               </p>
+
 
             </div>
             <Button
