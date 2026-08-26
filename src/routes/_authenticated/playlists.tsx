@@ -146,7 +146,12 @@ function Playlists() {
         return;
       }
       toast.success(`Created playlist with ${result.count} tracks.`);
-      window.open(result.url, "_blank", "noopener,noreferrer");
+      setCreated({
+        url: result.url,
+        count: result.count,
+        name: playlistName.trim() || "Focused mix",
+      });
+
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Could not create the playlist.");
