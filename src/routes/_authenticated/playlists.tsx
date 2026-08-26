@@ -84,22 +84,24 @@ function Playlists() {
   const [order, setOrder] = useState<string[]>([]);
   const [dragUri, setDragUri] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [songSearch, setSongSearch] = useState("");
-  const [artistSearch, setArtistSearch] = useState("");
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [seed, setSeed] = useState<FocusedCandidate | null>(null);
+  const [created, setCreated] = useState<{ url: string; count: number; name: string } | null>(null);
   const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
-  const [keyFilterEnabled, setKeyFilterEnabled] = useState(true);
+  const [keyFilterEnabled, setKeyFilterEnabled] = useState(false);
   const [trackCount, setTrackCount] = useState(50);
   const [tempoMin, setTempoMin] = useState(0);
   const [tempoMax, setTempoMax] = useState(220);
-  const [tempoFilterEnabled, setTempoFilterEnabled] = useState(true);
+  const [tempoFilterEnabled, setTempoFilterEnabled] = useState(false);
   const [energyMin, setEnergyMin] = useState(0);
   const [energyMax, setEnergyMax] = useState(1);
-  const [energyFilterEnabled, setEnergyFilterEnabled] = useState(true);
+  const [energyFilterEnabled, setEnergyFilterEnabled] = useState(false);
   const [danceabilityMin, setDanceabilityMin] = useState(0);
   const [danceabilityMax, setDanceabilityMax] = useState(1);
-  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
+  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(false);
   const initializedRangeDefaults = useRef(false);
+
 
   const playlists = useQuery({
     queryKey: ["spotify-playlists"],
