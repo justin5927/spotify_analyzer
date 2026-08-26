@@ -162,6 +162,7 @@ async function matchFocusedTracks(
     danceabilityMin: number;
     danceabilityMax: number;
     key?: string | null;
+    seedTrackId?: string | null;
   },
   limit: number,
 ): Promise<{ rows: FocusedMatchRow[]; total: number }> {
@@ -180,6 +181,7 @@ async function matchFocusedTracks(
     p_dance_min: filters.danceabilityMin,
     p_dance_max: filters.danceabilityMax,
     p_key: filters.key ?? null,
+    p_seed_track_id: filters.seedTrackId ?? null,
     p_limit: limit,
   });
 
@@ -188,6 +190,7 @@ async function matchFocusedTracks(
   const rows = (data ?? []) as FocusedMatchRow[];
   return { rows, total: rows[0] ? Number(rows[0].total) : 0 };
 }
+
 
 
 
