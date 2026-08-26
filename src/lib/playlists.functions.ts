@@ -727,3 +727,70 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
     return { candidates, total };
   });
 
+
+export type LibraryBounds = {
+  maxTempo: number;
+  maxEnergy: number;
+  maxDanceability: number;
+  measured: number;
+};
+
+/** Highest measured feature values across the signed-in listener's own library. */
+export const getLibraryBounds = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<LibraryBounds> => {
+    const client = context.supabase as unknown as {
+      rpc: (
+        fn: string,
+        args?: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: { message: string } | null }>;
+    };
+    const { data, error } = await client.rpc("library_feature_bounds", {});
+    if (error) throw new Error(error.message);
+
+    const row = ((data ?? []) as Array<{
+      max_tempo: number | null;
+      max_energy: number | null;
+      max_danceability: number | null;
+      measured: number | null;
+    }>)[0];
+
+    return {
+      maxTempo: Math.max(1, Math.ceil(Number(row?.max_tempo ?? 220))),
+      maxEnergy: Math.min(1, Math.max(0.1, Number(row?.max_energy ?? 1))),
+      maxDanceability: Math.min(1, Math.max(0.1, Number(row?.max_danceability ?? 1))),
+      measured: Number(row?.measured ?? 0),
+    };
+  });
+
+/** Type-ahead over the listener's own tracks, used to pick a "similar to" seed. */
+export const searchLibraryTracks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ query: z.string().trim().min(1).max(80) }))
+  .handler(async ({ data, context }): Promise<{ results: FocusedCandidate[] }> => {
+    const client = context.supabase as unknown as {
+      rpc: (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: { message: string } | null }>;
+    };
+    const { data: rows, error } = await client.rpc("search_library_tracks", {
+      p_query: data.query,
+      p_limit: 12,
+    });
+    if (error) throw new Error(error.message);
+
+    const results = ((rows ?? []) as FocusedMatchRow[]).map((row) => ({
+      trackId: row.track_id,
+      uri: row.uri,
+      name: row.name ?? "Unknown track",
+      artistName: row.artist_name ?? null,
+      albumImage: row.album_image ?? null,
+      tempo: row.tempo === null ? null : Number(row.tempo),
+      energy: row.energy === null ? null : Number(row.energy),
+      danceability: row.danceability === null ? null : Number(row.danceability),
+      songKey: row.song_key ?? null,
+    }));
+
+    return { results };
+  });
