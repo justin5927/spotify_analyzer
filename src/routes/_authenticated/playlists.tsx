@@ -167,16 +167,61 @@ function Playlists() {
       danceabilityMin: danceabilityFilterEnabled ? danceabilityMin : 0,
       danceabilityMax: danceabilityFilterEnabled ? danceabilityMax : 1,
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
+      seedTrackId: seed?.trackId,
     }),
-    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin],
+    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, seed, tempoFilterEnabled, tempoMax, tempoMin],
   );
 
-  // Dragging a slider shouldn't fire a request per pixel.
+  /** Nothing is previewed until the listener narrows the library somehow. */
+  const hasCriteria =
+    tempoFilterEnabled ||
+    energyFilterEnabled ||
+    danceabilityFilterEnabled ||
+    (keyFilterEnabled && key !== "Any") ||
+    seed !== null;
+
+  // Typing in a field shouldn't fire a request per keystroke.
   const [queryFilters, setQueryFilters] = useState(effectiveFilters);
   useEffect(() => {
     const timer = setTimeout(() => setQueryFilters(effectiveFilters), 250);
     return () => clearTimeout(timer);
   }, [effectiveFilters]);
+
+  const bounds = useQuery({
+    queryKey: ["library-bounds"],
+    queryFn: () => libraryBounds({ data: undefined as never }),
+    staleTime: 10 * 60_000,
+  });
+
+  const numericRanges = useMemo(
+    () => ({
+      tempo: { min: 0, max: bounds.data?.maxTempo ?? 220 },
+      energy: { min: 0, max: bounds.data?.maxEnergy ?? 1 },
+      danceability: { min: 0, max: bounds.data?.maxDanceability ?? 1 },
+    }),
+    [bounds.data],
+  );
+
+  useEffect(() => {
+    if (initializedRangeDefaults.current || !bounds.data) return;
+    setTempoMax(numericRanges.tempo.max);
+    setEnergyMax(numericRanges.energy.max);
+    setDanceabilityMax(numericRanges.danceability.max);
+    initializedRangeDefaults.current = true;
+  }, [bounds.data, numericRanges]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [librarySearch]);
+
+  const libraryResults = useQuery({
+    queryKey: ["library-search", searchTerm],
+    queryFn: () => searchLibrary({ data: { query: searchTerm } }),
+    enabled: searchTerm.length > 0,
+    staleTime: 60_000,
+  });
 
   const preview = useQuery({
     queryKey: ["focused-preview", queryFilters],
@@ -190,25 +235,23 @@ function Playlists() {
           danceabilityMin: queryFilters.danceabilityMin,
           danceabilityMax: queryFilters.danceabilityMax,
           ...(queryFilters.key ? { key: queryFilters.key } : {}),
+          ...(queryFilters.seedTrackId ? { seedTrackId: queryFilters.seedTrackId } : {}),
           limit: 200,
         },
       }),
+    enabled: hasCriteria,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 
   const candidates = useMemo<FocusedCandidate[]>(
-    () => preview.data?.candidates ?? [],
-    [preview.data],
+    () => (hasCriteria ? (preview.data?.candidates ?? []) : []),
+    [preview.data, hasCriteria],
   );
 
-  const totalMatches = preview.data?.total ?? 0;
-
+  const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
   const visibleCandidates = useMemo(() => {
-    const songNeedle = songSearch.trim().toLowerCase();
-    const artistNeedle = artistSearch.trim().toLowerCase();
-
     const scored = candidates.map((candidate) => {
       let score = 0;
       let dataPoints = 0;
@@ -240,55 +283,20 @@ function Playlists() {
       }
 
       const normalizedScore = dataPoints > 0 ? (score / dataPoints) * 100 : 100;
-      const songMatch = !songNeedle || (candidate.name ?? "").toLowerCase().includes(songNeedle);
-      const artistMatch = !artistNeedle || (candidate.artistName ?? "").toLowerCase().includes(artistNeedle);
-
-      return { candidate, score: normalizedScore, songMatch, artistMatch };
+      return { candidate, score: normalizedScore };
     });
 
-    return scored
-      .filter(({ songMatch, artistMatch }) => songMatch && artistMatch)
-      .sort((a, b) => b.score - a.score);
-  }, [artistSearch, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, songSearch, tempoFilterEnabled, tempoMax, tempoMin]);
+    return scored.sort((a, b) => b.score - a.score);
+  }, [candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin]);
+
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
   );
 
-  const numericRanges = useMemo(() => {
-    const tempoValues = candidates.map((candidate) => candidate.tempo).filter((value): value is number => value !== null);
-    const energyValues = candidates.map((candidate) => candidate.energy).filter((value): value is number => value !== null);
-    const danceValues = candidates.map((candidate) => candidate.danceability).filter((value): value is number => value !== null);
-
-    const rangeFor = (values: number[], fallbackMin: number, fallbackMax: number) => {
-      if (values.length === 0) return { min: fallbackMin, max: fallbackMax };
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      return { min, max };
-    };
-
-    return {
-      tempo: rangeFor(tempoValues, 0, 220),
-      energy: rangeFor(energyValues, 0, 1),
-      danceability: rangeFor(danceValues, 0, 1),
-    };
-  }, [candidates]);
-
-  useEffect(() => {
-    if (initializedRangeDefaults.current) return;
-    if (candidates.length === 0) return;
-
-    setTempoMin(numericRanges.tempo.min);
-    setTempoMax(numericRanges.tempo.max);
-    setEnergyMin(numericRanges.energy.min);
-    setEnergyMax(numericRanges.energy.max);
-    setDanceabilityMin(numericRanges.danceability.min);
-    setDanceabilityMax(numericRanges.danceability.max);
-    initializedRangeDefaults.current = true;
-  }, [candidates.length, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.tempo.max, numericRanges.tempo.min]);
-
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
+
 
   function togglePick(uri: string) {
     setOrder((current) =>
