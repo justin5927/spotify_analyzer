@@ -785,15 +785,17 @@ function Playlists() {
                     </Button>
                   </div>
                 </div>
+              ) : !hasCriteria ? (
+                <EmptyState
+                  title="Pick a filter to start"
+                  hint="Turn on tempo, energy, danceability or key — or search for a song to find similar tracks in your library."
+                />
               ) : visibleCandidates.length === 0 ? (
                 <EmptyState
-                  title={songSearch || artistSearch ? "No songs match that search" : "No measured tracks match"}
-                  hint={
-                    songSearch || artistSearch
-                      ? "Try another song or artist name, or widen the tempo and key filters."
-                      : "Widen the tempo, energy or danceability range, or pick a broader key."
-                  }
+                  title="No measured tracks match"
+                  hint="Widen the tempo, energy or danceability range, or pick a broader key."
                 />
+
 
               ) : (
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
