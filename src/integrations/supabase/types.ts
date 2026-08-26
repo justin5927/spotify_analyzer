@@ -439,7 +439,7 @@ export type Database = {
         }[]
       }
       library_feature_bounds: {
-        Args: { p_user_id: string }
+        Args: never
         Returns: {
           max_danceability: number
           max_energy: number
@@ -458,7 +458,6 @@ export type Database = {
           p_seed_track_id?: string
           p_tempo_max: number
           p_tempo_min: number
-          p_user_id: string
         }
         Returns: {
           album_image: string
@@ -476,7 +475,7 @@ export type Database = {
       }
       normalize_song_key: { Args: { p_key: string }; Returns: string }
       search_library_tracks: {
-        Args: { p_limit?: number; p_query: string; p_user_id: string }
+        Args: { p_limit?: number; p_query: string }
         Returns: {
           album_image: string
           artist_name: string
