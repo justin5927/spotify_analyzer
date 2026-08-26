@@ -40,6 +40,9 @@ import {
   
   listSpotifyPlaylists,
   previewFocusedMatches,
+  getLibraryBounds,
+  searchLibraryTracks,
+
   type FocusedCandidate,
   type PlaylistAnalysis,
 } from "@/lib/playlists.functions";
@@ -79,27 +82,32 @@ function Playlists() {
   const createPlaylist = useServerFn(buildFocusedPlaylist);
   
   const previewMatches = useServerFn(previewFocusedMatches);
+  const libraryBounds = useServerFn(getLibraryBounds);
+  const searchLibrary = useServerFn(searchLibraryTracks);
+
   const [selected, setSelected] = useState<string[]>([]);
   /** Ordered URIs of the songs picked for the new playlist. */
   const [order, setOrder] = useState<string[]>([]);
   const [dragUri, setDragUri] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [songSearch, setSongSearch] = useState("");
-  const [artistSearch, setArtistSearch] = useState("");
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [seed, setSeed] = useState<FocusedCandidate | null>(null);
+  const [created, setCreated] = useState<{ url: string; count: number; name: string } | null>(null);
   const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
-  const [keyFilterEnabled, setKeyFilterEnabled] = useState(true);
+  const [keyFilterEnabled, setKeyFilterEnabled] = useState(false);
   const [trackCount, setTrackCount] = useState(50);
   const [tempoMin, setTempoMin] = useState(0);
   const [tempoMax, setTempoMax] = useState(220);
-  const [tempoFilterEnabled, setTempoFilterEnabled] = useState(true);
+  const [tempoFilterEnabled, setTempoFilterEnabled] = useState(false);
   const [energyMin, setEnergyMin] = useState(0);
   const [energyMax, setEnergyMax] = useState(1);
-  const [energyFilterEnabled, setEnergyFilterEnabled] = useState(true);
+  const [energyFilterEnabled, setEnergyFilterEnabled] = useState(false);
   const [danceabilityMin, setDanceabilityMin] = useState(0);
   const [danceabilityMax, setDanceabilityMax] = useState(1);
-  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
+  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(false);
   const initializedRangeDefaults = useRef(false);
+
 
   const playlists = useQuery({
     queryKey: ["spotify-playlists"],
@@ -144,7 +152,12 @@ function Playlists() {
         return;
       }
       toast.success(`Created playlist with ${result.count} tracks.`);
-      window.open(result.url, "_blank", "noopener,noreferrer");
+      setCreated({
+        url: result.url,
+        count: result.count,
+        name: playlistName.trim() || "Focused mix",
+      });
+
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Could not create the playlist.");
@@ -160,16 +173,61 @@ function Playlists() {
       danceabilityMin: danceabilityFilterEnabled ? danceabilityMin : 0,
       danceabilityMax: danceabilityFilterEnabled ? danceabilityMax : 1,
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
+      seedTrackId: seed?.trackId,
     }),
-    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin],
+    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, seed, tempoFilterEnabled, tempoMax, tempoMin],
   );
 
-  // Dragging a slider shouldn't fire a request per pixel.
+  /** Nothing is previewed until the listener narrows the library somehow. */
+  const hasCriteria =
+    tempoFilterEnabled ||
+    energyFilterEnabled ||
+    danceabilityFilterEnabled ||
+    (keyFilterEnabled && key !== "Any") ||
+    seed !== null;
+
+  // Typing in a field shouldn't fire a request per keystroke.
   const [queryFilters, setQueryFilters] = useState(effectiveFilters);
   useEffect(() => {
     const timer = setTimeout(() => setQueryFilters(effectiveFilters), 250);
     return () => clearTimeout(timer);
   }, [effectiveFilters]);
+
+  const bounds = useQuery({
+    queryKey: ["library-bounds"],
+    queryFn: () => libraryBounds({ data: undefined as never }),
+    staleTime: 10 * 60_000,
+  });
+
+  const numericRanges = useMemo(
+    () => ({
+      tempo: { min: 0, max: bounds.data?.maxTempo ?? 220 },
+      energy: { min: 0, max: bounds.data?.maxEnergy ?? 1 },
+      danceability: { min: 0, max: bounds.data?.maxDanceability ?? 1 },
+    }),
+    [bounds.data],
+  );
+
+  useEffect(() => {
+    if (initializedRangeDefaults.current || !bounds.data) return;
+    setTempoMax(numericRanges.tempo.max);
+    setEnergyMax(numericRanges.energy.max);
+    setDanceabilityMax(numericRanges.danceability.max);
+    initializedRangeDefaults.current = true;
+  }, [bounds.data, numericRanges]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [librarySearch]);
+
+  const libraryResults = useQuery({
+    queryKey: ["library-search", searchTerm],
+    queryFn: () => searchLibrary({ data: { query: searchTerm } }),
+    enabled: searchTerm.length > 0,
+    staleTime: 60_000,
+  });
 
   const preview = useQuery({
     queryKey: ["focused-preview", queryFilters],
@@ -183,25 +241,23 @@ function Playlists() {
           danceabilityMin: queryFilters.danceabilityMin,
           danceabilityMax: queryFilters.danceabilityMax,
           ...(queryFilters.key ? { key: queryFilters.key } : {}),
+          ...(queryFilters.seedTrackId ? { seedTrackId: queryFilters.seedTrackId } : {}),
           limit: 200,
         },
       }),
+    enabled: hasCriteria,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 
   const candidates = useMemo<FocusedCandidate[]>(
-    () => preview.data?.candidates ?? [],
-    [preview.data],
+    () => (hasCriteria ? (preview.data?.candidates ?? []) : []),
+    [preview.data, hasCriteria],
   );
 
-  const totalMatches = preview.data?.total ?? 0;
-
+  const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
   const visibleCandidates = useMemo(() => {
-    const songNeedle = songSearch.trim().toLowerCase();
-    const artistNeedle = artistSearch.trim().toLowerCase();
-
     const scored = candidates.map((candidate) => {
       let score = 0;
       let dataPoints = 0;
@@ -233,55 +289,20 @@ function Playlists() {
       }
 
       const normalizedScore = dataPoints > 0 ? (score / dataPoints) * 100 : 100;
-      const songMatch = !songNeedle || (candidate.name ?? "").toLowerCase().includes(songNeedle);
-      const artistMatch = !artistNeedle || (candidate.artistName ?? "").toLowerCase().includes(artistNeedle);
-
-      return { candidate, score: normalizedScore, songMatch, artistMatch };
+      return { candidate, score: normalizedScore };
     });
 
-    return scored
-      .filter(({ songMatch, artistMatch }) => songMatch && artistMatch)
-      .sort((a, b) => b.score - a.score);
-  }, [artistSearch, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, songSearch, tempoFilterEnabled, tempoMax, tempoMin]);
+    return scored.sort((a, b) => b.score - a.score);
+  }, [candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin]);
+
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
   );
 
-  const numericRanges = useMemo(() => {
-    const tempoValues = candidates.map((candidate) => candidate.tempo).filter((value): value is number => value !== null);
-    const energyValues = candidates.map((candidate) => candidate.energy).filter((value): value is number => value !== null);
-    const danceValues = candidates.map((candidate) => candidate.danceability).filter((value): value is number => value !== null);
-
-    const rangeFor = (values: number[], fallbackMin: number, fallbackMax: number) => {
-      if (values.length === 0) return { min: fallbackMin, max: fallbackMax };
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      return { min, max };
-    };
-
-    return {
-      tempo: rangeFor(tempoValues, 0, 220),
-      energy: rangeFor(energyValues, 0, 1),
-      danceability: rangeFor(danceValues, 0, 1),
-    };
-  }, [candidates]);
-
-  useEffect(() => {
-    if (initializedRangeDefaults.current) return;
-    if (candidates.length === 0) return;
-
-    setTempoMin(numericRanges.tempo.min);
-    setTempoMax(numericRanges.tempo.max);
-    setEnergyMin(numericRanges.energy.min);
-    setEnergyMax(numericRanges.energy.max);
-    setDanceabilityMin(numericRanges.danceability.min);
-    setDanceabilityMax(numericRanges.danceability.max);
-    initializedRangeDefaults.current = true;
-  }, [candidates.length, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.tempo.max, numericRanges.tempo.min]);
-
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
+
 
   function togglePick(uri: string) {
     setOrder((current) =>
@@ -641,21 +662,27 @@ function Playlists() {
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {preview.isLoading
-                  ? "Counting matching tracks…"
-                  : preview.isError
-                    ? "Match lookup failed — retry below."
-                    : `${formatNumber(totalMatches)} tracks match these filters${
-                        totalMatches < trackCount
-                          ? ` — fewer than the ${trackCount} requested`
-                          : ""
-                      }.`}
+                {!hasCriteria
+                  ? "Turn on a filter or search for a song to see matches from your library."
+                  : preview.isLoading
+                    ? "Counting matching tracks…"
+                    : preview.isError
+                      ? "Match lookup failed — retry below."
+                      : `${formatNumber(totalMatches)} tracks match these filters${
+                          totalMatches < trackCount
+                            ? ` — fewer than the ${trackCount} requested`
+                            : ""
+                        }.`}
               </p>
+
 
             </div>
             <Button
-              disabled={buildPlaylist.isPending}
-              onClick={() => void buildPlaylist.mutateAsync()}
+              disabled={buildPlaylist.isPending || (!hasCriteria && picked.length === 0)}
+              onClick={() => {
+                setCreated(null);
+                void buildPlaylist.mutateAsync();
+              }}
             >
               {buildPlaylist.isPending
                 ? "Creating…"
@@ -664,6 +691,29 @@ function Playlists() {
                   : `Create playlist (${trackCount})`}
             </Button>
           </div>
+
+          {created && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm">
+              <span>
+                Created <span className="font-medium">{created.name}</span> with {created.count}{" "}
+                tracks in your Spotify account.
+              </span>
+              <span className="flex items-center gap-2">
+                <a
+                  href={created.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-primary underline underline-offset-4"
+                >
+                  Open in Spotify
+                </a>
+                <Button size="sm" variant="ghost" onClick={() => setCreated(null)}>
+                  Dismiss
+                </Button>
+              </span>
+            </div>
+          )}
+
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-border/70 p-3">
@@ -702,30 +752,50 @@ function Playlists() {
                     </Button>
                   </div>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <label className="mb-1 block text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Song
-                    </label>
-                    <Input
-                      value={songSearch}
-                      onChange={(event) => setSongSearch(event.target.value)}
-                      placeholder="Search song"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="mb-1 block text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Artist
-                    </label>
-                    <Input
-                      value={artistSearch}
-                      onChange={(event) => setArtistSearch(event.target.value)}
-                      placeholder="Search artist"
-                      className="h-9"
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <label className="block text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Find similar to a song or artist
+                  </label>
+                  <Input
+                    value={librarySearch}
+                    onChange={(event) => setLibrarySearch(event.target.value)}
+                    placeholder="Search your library…"
+                    className="h-9"
+                  />
+                  {seed && (
+                    <div className="flex items-center gap-2 rounded-lg border border-primary/50 bg-primary/10 px-2 py-1.5 text-xs">
+                      <span className="min-w-0 flex-1 truncate">
+                        Similar to <span className="font-medium">{seed.name}</span>
+                        {seed.artistName ? ` · ${seed.artistName}` : ""}
+                      </span>
+                      <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setSeed(null)}>
+                        Clear
+                      </Button>
+                    </div>
+                  )}
+                  {searchTerm.length > 0 && (libraryResults.data?.results.length ?? 0) > 0 && (
+                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border/60 p-1">
+                      {libraryResults.data?.results.map((result) => (
+                        <li key={result.trackId}>
+                          <button
+                            type="button"
+                            className="w-full truncate rounded px-2 py-1 text-left text-xs hover:bg-elevated/60"
+                            onClick={() => {
+                              setSeed(result);
+                              setLibrarySearch("");
+                            }}
+                          >
+                            {result.name}
+                            <span className="text-muted-foreground">
+                              {result.artistName ? ` · ${result.artistName}` : ""}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
+
               </div>
 
               {preview.isLoading ? (
@@ -750,15 +820,17 @@ function Playlists() {
                     </Button>
                   </div>
                 </div>
+              ) : !hasCriteria ? (
+                <EmptyState
+                  title="Pick a filter to start"
+                  hint="Turn on tempo, energy, danceability or key — or search for a song to find similar tracks in your library."
+                />
               ) : visibleCandidates.length === 0 ? (
                 <EmptyState
-                  title={songSearch || artistSearch ? "No songs match that search" : "No measured tracks match"}
-                  hint={
-                    songSearch || artistSearch
-                      ? "Try another song or artist name, or widen the tempo and key filters."
-                      : "Widen the tempo, energy or danceability range, or pick a broader key."
-                  }
+                  title="No measured tracks match"
+                  hint="Widen the tempo, energy or danceability range, or pick a broader key."
                 />
+
 
               ) : (
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">

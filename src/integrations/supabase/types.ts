@@ -438,6 +438,15 @@ export type Database = {
           merged: number
         }[]
       }
+      library_feature_bounds: {
+        Args: never
+        Returns: {
+          max_danceability: number
+          max_energy: number
+          max_tempo: number
+          measured: number
+        }[]
+      }
       match_focused_tracks: {
         Args: {
           p_dance_max: number
@@ -446,6 +455,7 @@ export type Database = {
           p_energy_min: number
           p_key?: string
           p_limit?: number
+          p_seed_track_id?: string
           p_tempo_max: number
           p_tempo_min: number
         }
@@ -455,6 +465,7 @@ export type Database = {
           danceability: number
           energy: number
           name: string
+          plays: number
           song_key: string
           tempo: number
           total: number
@@ -463,6 +474,21 @@ export type Database = {
         }[]
       }
       normalize_song_key: { Args: { p_key: string }; Returns: string }
+      search_library_tracks: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          album_image: string
+          artist_name: string
+          danceability: number
+          energy: number
+          name: string
+          plays: number
+          song_key: string
+          tempo: number
+          track_id: string
+          uri: string
+        }[]
+      }
       stats_artist_detail: {
         Args: { p_from: string; p_name: string; p_to: string }
         Returns: Json
