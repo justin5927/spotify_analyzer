@@ -691,6 +691,7 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
       danceabilityMin: z.number().min(0).max(1),
       danceabilityMax: z.number().min(0).max(1),
       key: z.string().trim().optional(),
+      seedTrackId: z.string().trim().max(64).optional(),
       limit: z.number().int().min(1).max(200).default(200),
     }),
   )
@@ -705,9 +706,11 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
         danceabilityMin: data.danceabilityMin,
         danceabilityMax: data.danceabilityMax,
         key: data.key ?? null,
+        seedTrackId: data.seedTrackId ?? null,
       },
       data.limit,
     );
+
 
     const candidates: FocusedCandidate[] = rows.map((row) => ({
       trackId: row.track_id,
