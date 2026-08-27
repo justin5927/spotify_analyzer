@@ -280,51 +280,68 @@ function Playlists() {
 
   const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
+  /**
+   * Similarity is only meaningful when matching against a seed track — plain
+   * filter browsing has nothing to be "similar" to, so the score stays null.
+   */
   const visibleCandidates = useMemo(() => {
+    const closeness = (value: number | null, target: number | null, span: number) => {
+      if (value === null || target === null) return null;
+      return Math.max(0, 1 - Math.abs(value - target) / span);
+    };
+
     const rangeMatch = (value: number | null, min: number, max: number) => {
-      if (value === null) return 1;
+      if (value === null) return null;
       if (value >= min && value <= max) return 1;
       const closest = Math.min(Math.abs(value - min), Math.abs(value - max));
       const span = Math.max(Math.abs(max - min), 1);
       return Math.max(0, 1 - closest / span);
     };
 
+    if (!seed) {
+      return candidates.map((candidate) => ({ candidate, score: null as number | null }));
+    }
 
     const scored = candidates.map((candidate) => {
-      let score = 0;
-      let dataPoints = 0;
+      const parts: number[] = [];
+      const push = (value: number | null) => {
+        if (value !== null) parts.push(value);
+      };
 
-      if (tempoFilterEnabled && candidate.tempo !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.tempo, tempoMin, tempoMax);
+      push(closeness(candidate.tempo, seed.tempo, 40));
+      push(closeness(candidate.energy, seed.energy, 0.5));
+      push(closeness(candidate.danceability, seed.danceability, 0.5));
+      push(closeness(candidate.loudness ?? null, seed.loudness ?? null, 12));
+      push(closeness(candidate.brightness ?? null, seed.brightness ?? null, 3000));
+
+      // Key is a hard-ish trait: a different root drops the match noticeably.
+      if (seed.songKey) {
+        const same =
+          candidate.songKey?.toUpperCase().startsWith(seed.songKey.toUpperCase()) ?? false;
+        parts.push(same ? 1 : 0.35);
       }
 
-      if (energyFilterEnabled && candidate.energy !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.energy, energyMin, energyMax);
-      }
-
-      if (danceabilityFilterEnabled && candidate.danceability !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax);
-      }
-
-
+      // Active filters pull the score down when a track sits outside them.
+      if (tempoFilterEnabled) push(rangeMatch(candidate.tempo, tempoMin, tempoMax));
+      if (energyFilterEnabled) push(rangeMatch(candidate.energy, energyMin, energyMax));
+      if (danceabilityFilterEnabled)
+        push(rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax));
+      if (loudnessFilterEnabled) push(rangeMatch(candidate.loudness ?? null, loudnessMin, loudnessMax));
+      if (brightnessFilterEnabled)
+        push(rangeMatch(candidate.brightness ?? null, brightnessMin, brightnessMax));
       if (keyFilterEnabled && key !== "Any") {
-        dataPoints += 1;
-        if (candidate.songKey) {
-          score += candidate.songKey.toUpperCase().startsWith(key.toUpperCase()) ? 1 : 0;
-        } else {
-          score += 0;
-        }
+        const same = candidate.songKey?.toUpperCase().startsWith(key.toUpperCase()) ?? false;
+        parts.push(same ? 1 : 0);
       }
 
-      const normalizedScore = dataPoints > 0 ? (score / dataPoints) * 100 : 100;
-      return { candidate, score: normalizedScore };
+      const score = parts.length > 0 ? (parts.reduce((a, b) => a + b, 0) / parts.length) * 100 : 100;
+      return { candidate, score: score as number | null };
     });
 
-    return scored.sort((a, b) => b.score - a.score);
-  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin]);
+    return scored
+      .filter((entry) => (entry.score ?? 100) >= minMatch)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, minMatch, seed, tempoFilterEnabled, tempoMax, tempoMin]);
 
 
   const byUri = useMemo(
