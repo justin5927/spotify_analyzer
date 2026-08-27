@@ -369,7 +369,7 @@ function Playlists() {
     return scored
       .filter((entry) => (entry.score ?? 100) >= minMatch)
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, minMatch, seed, tempoFilterEnabled, tempoMax, tempoMin]);
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, minMatch, seed, tempoFilterEnabled, tempoMax, tempoMin, weights]);
 
 
   const byUri = useMemo(
