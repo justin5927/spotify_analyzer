@@ -92,6 +92,8 @@ function Playlists() {
   const [search, setSearch] = useState("");
   const [librarySearch, setLibrarySearch] = useState("");
   const [seed, setSeed] = useState<FocusedCandidate | null>(null);
+  /** Minimum similarity (%) a track needs to stay in the list when a seed is set. */
+  const [minMatch, setMinMatch] = useState(80);
   const [created, setCreated] = useState<{ url: string; count: number; name: string } | null>(null);
   const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
