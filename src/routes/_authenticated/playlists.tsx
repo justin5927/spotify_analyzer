@@ -1012,6 +1012,10 @@ function Playlists() {
                               {candidate.songKey ?? "—"} · E {fmt(candidate.energy, 2)} · D{" "}
                               {fmt(candidate.danceability, 2)}
                             </span>
+                            <span className="block">
+                              L {fmt(candidate.loudness ?? null, 1, "dB")} · B{" "}
+                              {fmt(candidate.brightness ?? null, 0, "Hz")}
+                            </span>
                           </span>
                         </button>
                       </li>
