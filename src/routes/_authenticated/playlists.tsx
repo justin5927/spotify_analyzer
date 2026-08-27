@@ -31,6 +31,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { KeyDistribution } from "@/components/feature-charts";
 import { formatNumber } from "@/lib/format";
 import { colorFor } from "@/lib/features";
@@ -70,6 +80,18 @@ export const Route = createFileRoute("/_authenticated/playlists")({
 
 const MAX_SELECTED = 3;
 
+type WeightKey = "tempo" | "energy" | "danceability" | "loudness" | "brightness" | "key";
+type Weights = { [K in WeightKey]: number };
+
+const WEIGHT_FIELDS: { key: WeightKey; label: string }[] = [
+  { key: "tempo", label: "Tempo" },
+  { key: "energy", label: "Energy" },
+  { key: "danceability", label: "Danceability" },
+  { key: "loudness", label: "Loudness" },
+  { key: "brightness", label: "Brightness" },
+  { key: "key", label: "Key" },
+];
+
 function fmt(value: number | null, digits = 0, unit = "") {
   if (value === null || Number.isNaN(value)) return "—";
   return `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`;
@@ -93,7 +115,17 @@ function Playlists() {
   const [librarySearch, setLibrarySearch] = useState("");
   const [seed, setSeed] = useState<FocusedCandidate | null>(null);
   /** Minimum similarity (%) a track needs to stay in the list when a seed is set. */
-  const [minMatch, setMinMatch] = useState(80);
+  const [minMatch, setMinMatch] = useState(70);
+  /** Relative importance of each trait in the similarity score. */
+  const [weights, setWeights] = useState<Weights>({
+    tempo: 1,
+    energy: 1,
+    danceability: 1,
+    loudness: 1,
+    brightness: 1,
+    key: 1,
+  });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [created, setCreated] = useState<{ url: string; count: number; name: string } | null>(null);
   const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
@@ -305,45 +337,49 @@ function Playlists() {
     }
 
     const scored = candidates.map((candidate) => {
-      const parts: number[] = [];
-      const push = (value: number | null) => {
-        if (value !== null) parts.push(value);
+      let total = 0;
+      let weightSum = 0;
+      const push = (value: number | null, weight: number) => {
+        if (value === null || weight <= 0) return;
+        total += value * weight;
+        weightSum += weight;
       };
 
-      push(closeness(candidate.tempo, seed.tempo, 40));
-      push(closeness(candidate.energy, seed.energy, 0.5));
-      push(closeness(candidate.danceability, seed.danceability, 0.5));
-      push(closeness(candidate.loudness ?? null, seed.loudness ?? null, 12));
-      push(closeness(candidate.brightness ?? null, seed.brightness ?? null, 3000));
+      push(closeness(candidate.tempo, seed.tempo, 40), weights.tempo);
+      push(closeness(candidate.energy, seed.energy, 0.5), weights.energy);
+      push(closeness(candidate.danceability, seed.danceability, 0.5), weights.danceability);
+      push(closeness(candidate.loudness ?? null, seed.loudness ?? null, 12), weights.loudness);
+      push(closeness(candidate.brightness ?? null, seed.brightness ?? null, 3000), weights.brightness);
 
       // Key is a hard-ish trait: a different root drops the match noticeably.
       if (seed.songKey) {
         const same =
           candidate.songKey?.toUpperCase().startsWith(seed.songKey.toUpperCase()) ?? false;
-        parts.push(same ? 1 : 0.35);
+        push(same ? 1 : 0.35, weights.key);
       }
 
       // Active filters pull the score down when a track sits outside them.
-      if (tempoFilterEnabled) push(rangeMatch(candidate.tempo, tempoMin, tempoMax));
-      if (energyFilterEnabled) push(rangeMatch(candidate.energy, energyMin, energyMax));
+      if (tempoFilterEnabled) push(rangeMatch(candidate.tempo, tempoMin, tempoMax), weights.tempo);
+      if (energyFilterEnabled) push(rangeMatch(candidate.energy, energyMin, energyMax), weights.energy);
       if (danceabilityFilterEnabled)
-        push(rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax));
-      if (loudnessFilterEnabled) push(rangeMatch(candidate.loudness ?? null, loudnessMin, loudnessMax));
+        push(rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax), weights.danceability);
+      if (loudnessFilterEnabled)
+        push(rangeMatch(candidate.loudness ?? null, loudnessMin, loudnessMax), weights.loudness);
       if (brightnessFilterEnabled)
-        push(rangeMatch(candidate.brightness ?? null, brightnessMin, brightnessMax));
+        push(rangeMatch(candidate.brightness ?? null, brightnessMin, brightnessMax), weights.brightness);
       if (keyFilterEnabled && key !== "Any") {
         const same = candidate.songKey?.toUpperCase().startsWith(key.toUpperCase()) ?? false;
-        parts.push(same ? 1 : 0);
+        push(same ? 1 : 0, weights.key);
       }
 
-      const score = parts.length > 0 ? (parts.reduce((a, b) => a + b, 0) / parts.length) * 100 : 100;
+      const score = weightSum > 0 ? (total / weightSum) * 100 : 100;
       return { candidate, score: score as number | null };
     });
 
     return scored
       .filter((entry) => (entry.score ?? 100) >= minMatch)
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, minMatch, seed, tempoFilterEnabled, tempoMax, tempoMin]);
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, minMatch, seed, tempoFilterEnabled, tempoMax, tempoMin, weights]);
 
 
   const byUri = useMemo(
@@ -783,9 +819,67 @@ function Playlists() {
                         }}
                         className="h-8 w-20"
                       />
-                      <span className="text-xs text-muted-foreground">
-                        % — hides anything less similar
-                      </span>
+                      <span className="text-xs text-muted-foreground">%</span>
+                      <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="outline" className="h-8">
+                            Advanced
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>Advanced match</DialogTitle>
+                            <DialogDescription>
+                              Weight how much each trait counts toward the similarity score. Equal
+                              weights by default; 0 ignores a trait.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            {WEIGHT_FIELDS.map((field) => (
+                              <div key={field.key} className="flex items-center gap-3">
+                                <span className="w-28 shrink-0 text-sm">{field.label}</span>
+                                <Slider
+                                  value={[weights[field.key]]}
+                                  min={0}
+                                  max={3}
+                                  step={0.1}
+                                  onValueChange={([value]: number[]) =>
+                                    setWeights((current) => ({
+                                      ...current,
+                                      [field.key]: value ?? 0,
+                                    }))
+                                  }
+                                  className="flex-1"
+                                />
+                                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                                  {weights[field.key].toFixed(1)}×
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <DialogFooter className="sm:justify-between">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setWeights({
+                                  tempo: 1,
+                                  energy: 1,
+                                  danceability: 1,
+                                  loudness: 1,
+                                  brightness: 1,
+                                  key: 1,
+                                })
+                              }
+                            >
+                              Reset
+                            </Button>
+                            <Button size="sm" onClick={() => setAdvancedOpen(false)}>
+                              Done
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                     </div>
                   )}
                 </div>
