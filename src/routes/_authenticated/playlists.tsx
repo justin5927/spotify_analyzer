@@ -284,11 +284,6 @@ function Playlists() {
   const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
   const visibleCandidates = useMemo(() => {
-<<<<<<< Updated upstream
-=======
-    const songNeedle = songSearch.trim().toLowerCase();
-    const artistNeedle = artistSearch.trim().toLowerCase();
-
     const rangeMatch = (value: number | null, min: number, max: number) => {
       if (value === null) return 1;
       if (value >= min && value <= max) return 1;
@@ -297,7 +292,7 @@ function Playlists() {
       return Math.max(0, 1 - closest / span);
     };
 
->>>>>>> Stashed changes
+
     const scored = candidates.map((candidate) => {
       let score = 0;
       let dataPoints = 0;
