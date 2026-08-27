@@ -271,15 +271,17 @@ function Playlists() {
 
   const [searchTerm, setSearchTerm] = useState("");
   useEffect(() => {
-    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 250);
+    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 120);
     return () => clearTimeout(timer);
   }, [librarySearch]);
 
   const libraryResults = useQuery({
     queryKey: ["library-search", searchTerm],
     queryFn: () => searchLibrary({ data: { query: searchTerm } }),
-    enabled: searchTerm.length > 0,
-    staleTime: 60_000,
+    enabled: searchTerm.length > 1,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    placeholderData: keepPreviousData,
   });
 
   const preview = useQuery({
