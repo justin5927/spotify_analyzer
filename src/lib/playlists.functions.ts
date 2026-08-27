@@ -736,6 +736,8 @@ export type FocusedCandidate = {
   tempo: number | null;
   energy: number | null;
   danceability: number | null;
+  loudness?: number | null;
+  brightness?: number | null;
   songKey: string | null;
 };
 
