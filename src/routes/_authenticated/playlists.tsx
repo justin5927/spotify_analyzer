@@ -304,15 +304,6 @@ function Playlists() {
         score += rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax);
       }
 
-      if (loudnessFilterEnabled && candidate.loudness !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.loudness, loudnessMin, loudnessMax);
-      }
-
-      if (brightnessFilterEnabled && candidate.brightness !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.brightness, brightnessMin, brightnessMax);
-      }
 
       if (keyFilterEnabled && key !== "Any") {
         dataPoints += 1;
