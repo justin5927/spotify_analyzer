@@ -193,11 +193,7 @@ function Playlists() {
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
       seedTrackId: seed?.trackId,
     }),
-<<<<<<< Updated upstream
-    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, seed, tempoFilterEnabled, tempoMax, tempoMin],
-=======
-    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin],
->>>>>>> Stashed changes
+    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, seed, tempoFilterEnabled, tempoMax, tempoMin],
   );
 
   /** Nothing is previewed until the listener narrows the library somehow. */
