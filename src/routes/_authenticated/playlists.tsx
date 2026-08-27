@@ -1346,3 +1346,97 @@ function PlaylistReport({ playlist, index }: { playlist: PlaylistAnalysis; index
     </Panel>
   );
 }
+
+/** Numeric filter input that lets you type freely and only settles the value on blur/Enter. */
+function FilterNumberField({
+  label,
+  enabled,
+  onToggle,
+  value,
+  onCommit,
+  min,
+  max,
+  step,
+  unit,
+}: {
+  label: string;
+  enabled: boolean;
+  onToggle: () => void;
+  value: number;
+  onCommit: (next: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [hint, setHint] = useState<string | null>(null);
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === "-.") {
+      setDraft(String(value));
+      setHint(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(value));
+      setHint(null);
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    setHint(clamped === parsed ? null : `Adjusted to ${clamped}${unit ? ` ${unit}` : ""} (allowed ${min}–${max})`);
+    onCommit(clamped);
+  };
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label className="block text-xs uppercase tracking-widest text-muted-foreground">{label}</label>
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+            enabled
+              ? "border-primary/60 bg-primary/10 text-primary"
+              : "border-border bg-muted/50 text-muted-foreground"
+          }`}
+        >
+          {enabled ? "On" : "Off"}
+        </button>
+      </div>
+      <Input
+        type="text"
+        inputMode="decimal"
+        step={step}
+        value={draft}
+        disabled={!enabled}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setHint(null);
+        }}
+        onBlur={() => {
+          focused.current = false;
+          commit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+        }}
+      />
+      {hint ? <p className="mt-1 text-[10px] text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
