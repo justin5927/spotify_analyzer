@@ -107,7 +107,7 @@ function Playlists() {
   /** Minimum similarity (%) a track needs to stay in the list when a seed is set. */
   const [minMatch, setMinMatch] = useState(70);
   /** Relative importance of each trait in the similarity score. */
-  const [weights, setWeights] = useState<Record<WeightKey, number>>({
+  const [weights, setWeights] = useState<Weights>({
     tempo: 1,
     energy: 1,
     danceability: 1,
