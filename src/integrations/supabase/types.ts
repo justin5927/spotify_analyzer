@@ -495,8 +495,6 @@ export type Database = {
           uri: string
         }[]
       }
-      show_limit: { Args: never; Returns: number }
-      show_trgm: { Args: { "": string }; Returns: string[] }
       stats_artist_detail: {
         Args: { p_from: string; p_name: string; p_to: string }
         Returns: Json
