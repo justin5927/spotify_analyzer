@@ -766,7 +766,30 @@ function Playlists() {
                       ))}
                     </ul>
                   )}
+                  {seed && (
+                    <div className="flex items-center gap-2">
+                      <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Min match
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={minMatch}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          if (Number.isNaN(next)) return;
+                          setMinMatch(Math.min(100, Math.max(0, next)));
+                        }}
+                        className="h-8 w-20"
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        % — hides anything less similar
+                      </span>
+                    </div>
+                  )}
                 </div>
+
 
               </div>
 
