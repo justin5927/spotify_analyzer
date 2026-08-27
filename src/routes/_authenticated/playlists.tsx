@@ -809,9 +809,67 @@ function Playlists() {
                         }}
                         className="h-8 w-20"
                       />
-                      <span className="text-xs text-muted-foreground">
-                        % — hides anything less similar
-                      </span>
+                      <span className="text-xs text-muted-foreground">%</span>
+                      <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="outline" className="h-8">
+                            Advanced
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>Advanced match</DialogTitle>
+                            <DialogDescription>
+                              Weight how much each trait counts toward the similarity score. Equal
+                              weights by default; 0 ignores a trait.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            {WEIGHT_FIELDS.map((field) => (
+                              <div key={field.key} className="flex items-center gap-3">
+                                <span className="w-28 shrink-0 text-sm">{field.label}</span>
+                                <Slider
+                                  value={[weights[field.key]]}
+                                  min={0}
+                                  max={3}
+                                  step={0.1}
+                                  onValueChange={([value]) =>
+                                    setWeights((current) => ({
+                                      ...current,
+                                      [field.key]: value ?? 0,
+                                    }))
+                                  }
+                                  className="flex-1"
+                                />
+                                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                                  {weights[field.key].toFixed(1)}×
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <DialogFooter className="sm:justify-between">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setWeights({
+                                  tempo: 1,
+                                  energy: 1,
+                                  danceability: 1,
+                                  loudness: 1,
+                                  brightness: 1,
+                                  key: 1,
+                                })
+                              }
+                            >
+                              Reset
+                            </Button>
+                            <Button size="sm" onClick={() => setAdvancedOpen(false)}>
+                              Done
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                     </div>
                   )}
                 </div>
