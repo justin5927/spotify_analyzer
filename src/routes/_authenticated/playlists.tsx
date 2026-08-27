@@ -105,17 +105,13 @@ function Playlists() {
   const [energyFilterEnabled, setEnergyFilterEnabled] = useState(false);
   const [danceabilityMin, setDanceabilityMin] = useState(0);
   const [danceabilityMax, setDanceabilityMax] = useState(1);
-<<<<<<< Updated upstream
   const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(false);
-=======
-  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
   const [loudnessMin, setLoudnessMin] = useState(-35);
   const [loudnessMax, setLoudnessMax] = useState(-5);
-  const [loudnessFilterEnabled, setLoudnessFilterEnabled] = useState(true);
+  const [loudnessFilterEnabled, setLoudnessFilterEnabled] = useState(false);
   const [brightnessMin, setBrightnessMin] = useState(0);
   const [brightnessMax, setBrightnessMax] = useState(8000);
-  const [brightnessFilterEnabled, setBrightnessFilterEnabled] = useState(true);
->>>>>>> Stashed changes
+  const [brightnessFilterEnabled, setBrightnessFilterEnabled] = useState(false);
   const initializedRangeDefaults = useRef(false);
 
 
