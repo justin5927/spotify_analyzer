@@ -340,16 +340,10 @@ function Playlists() {
       return { candidate, score: normalizedScore };
     });
 
-<<<<<<< Updated upstream
     return scored.sort((a, b) => b.score - a.score);
-  }, [candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin]);
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin]);
 
-=======
-    return scored
-      .filter(({ songMatch, artistMatch }) => songMatch && artistMatch)
-      .sort((a, b) => b.score - a.score);
-  }, [artistSearch, brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, songSearch, tempoFilterEnabled, tempoMax, tempoMin]);
->>>>>>> Stashed changes
+
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
