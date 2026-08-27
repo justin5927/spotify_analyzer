@@ -271,15 +271,17 @@ function Playlists() {
 
   const [searchTerm, setSearchTerm] = useState("");
   useEffect(() => {
-    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 250);
+    const timer = setTimeout(() => setSearchTerm(librarySearch.trim()), 120);
     return () => clearTimeout(timer);
   }, [librarySearch]);
 
   const libraryResults = useQuery({
     queryKey: ["library-search", searchTerm],
     queryFn: () => searchLibrary({ data: { query: searchTerm } }),
-    enabled: searchTerm.length > 0,
-    staleTime: 60_000,
+    enabled: searchTerm.length > 1,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    placeholderData: keepPreviousData,
   });
 
   const preview = useQuery({
@@ -771,14 +773,47 @@ function Playlists() {
                     className="h-9"
                   />
                   {seed && (
-                    <div className="flex items-center gap-2 rounded-lg border border-primary/50 bg-primary/10 px-2 py-1.5 text-xs">
-                      <span className="min-w-0 flex-1 truncate">
-                        Similar to <span className="font-medium">{seed.name}</span>
-                        {seed.artistName ? ` · ${seed.artistName}` : ""}
-                      </span>
-                      <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setSeed(null)}>
-                        Clear
-                      </Button>
+                    <div className="space-y-2 rounded-lg border border-primary/50 bg-primary/10 px-2 py-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        {seed.albumImage ? (
+                          <img
+                            src={seed.albumImage}
+                            alt=""
+                            loading="lazy"
+                            className="h-9 w-9 shrink-0 rounded object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-elevated">
+                            <Music4 className="h-4 w-4 text-muted-foreground" />
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{seed.name}</span>
+                          <span className="block truncate text-muted-foreground">
+                            {seed.artistName ?? "Unknown artist"}
+                          </span>
+                        </span>
+                        <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setSeed(null)}>
+                          Clear
+                        </Button>
+                      </div>
+                      <dl className="grid grid-cols-3 gap-1 text-[11px]">
+                        {[
+                          { label: "Tempo", value: fmt(seed.tempo, 0, "BPM") },
+                          { label: "Key", value: seed.songKey ?? "—" },
+                          { label: "Energy", value: fmt(seed.energy, 2) },
+                          { label: "Dance", value: fmt(seed.danceability, 2) },
+                          { label: "Loudness", value: fmt(seed.loudness ?? null, 1, "dB") },
+                          { label: "Brightness", value: fmt(seed.brightness ?? null, 0, "Hz") },
+                        ].map((stat) => (
+                          <div key={stat.label} className="rounded bg-background/40 px-1.5 py-1">
+                            <dt className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                              {stat.label}
+                            </dt>
+                            <dd className="tabular-nums">{stat.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
                     </div>
                   )}
                   {searchTerm.length > 0 && (libraryResults.data?.results.length ?? 0) > 0 && (
@@ -976,6 +1011,10 @@ function Playlists() {
                             <span className="block">
                               {candidate.songKey ?? "—"} · E {fmt(candidate.energy, 2)} · D{" "}
                               {fmt(candidate.danceability, 2)}
+                            </span>
+                            <span className="block">
+                              L {fmt(candidate.loudness ?? null, 1, "dB")} · B{" "}
+                              {fmt(candidate.brightness ?? null, 0, "Hz")}
                             </span>
                           </span>
                         </button>

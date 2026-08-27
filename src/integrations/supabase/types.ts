@@ -483,8 +483,10 @@ export type Database = {
         Returns: {
           album_image: string
           artist_name: string
+          brightness: number
           danceability: number
           energy: number
+          loudness: number
           name: string
           plays: number
           song_key: string
