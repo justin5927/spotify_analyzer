@@ -355,49 +355,6 @@ function Playlists() {
     [candidates],
   );
 
-<<<<<<< Updated upstream
-=======
-  const numericRanges = useMemo(() => {
-    const tempoValues = candidates.map((candidate) => candidate.tempo).filter((value): value is number => value !== null);
-    const energyValues = candidates.map((candidate) => candidate.energy).filter((value): value is number => value !== null);
-    const danceValues = candidates.map((candidate) => candidate.danceability).filter((value): value is number => value !== null);
-    const loudnessValues = candidates.map((candidate) => candidate.loudness).filter((value): value is number => value !== null);
-    const brightnessValues = candidates.map((candidate) => candidate.brightness).filter((value): value is number => value !== null);
-
-    const rangeFor = (values: number[], fallbackMin: number, fallbackMax: number) => {
-      if (values.length === 0) return { min: fallbackMin, max: fallbackMax };
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      return { min, max };
-    };
-
-    return {
-      tempo: rangeFor(tempoValues, 0, 220),
-      energy: rangeFor(energyValues, 0, 1),
-      danceability: rangeFor(danceValues, 0, 1),
-      loudness: rangeFor(loudnessValues, -60, 0),
-      brightness: rangeFor(brightnessValues, 0, 8000),
-    };
-  }, [candidates]);
-
-  useEffect(() => {
-    if (initializedRangeDefaults.current) return;
-    if (candidates.length === 0) return;
-
-    setTempoMin(numericRanges.tempo.min);
-    setTempoMax(numericRanges.tempo.max);
-    setEnergyMin(numericRanges.energy.min);
-    setEnergyMax(numericRanges.energy.max);
-    setDanceabilityMin(numericRanges.danceability.min);
-    setDanceabilityMax(numericRanges.danceability.max);
-    setLoudnessMin(numericRanges.loudness.min);
-    setLoudnessMax(numericRanges.loudness.max);
-    setBrightnessMin(numericRanges.brightness.min);
-    setBrightnessMax(numericRanges.brightness.max);
-    initializedRangeDefaults.current = true;
-  }, [brightnessMax, brightnessMin, candidates.length, numericRanges.brightness.max, numericRanges.brightness.min, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.loudness.max, numericRanges.loudness.min, numericRanges.tempo.max, numericRanges.tempo.min]);
-
->>>>>>> Stashed changes
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
 
