@@ -218,7 +218,7 @@ function Playlists() {
 
   const numericRanges = useMemo(
     () => ({
-      tempo: { min: 0, max: bounds.data?.maxTempo ?? 220 },
+      tempo: { min: 0, max: Math.min(300, bounds.data?.maxTempo ?? 220) },
       energy: { min: 0, max: bounds.data?.maxEnergy ?? 1 },
       danceability: { min: 0, max: bounds.data?.maxDanceability ?? 1 },
       loudness: { min: -60, max: 0 },
