@@ -449,12 +449,16 @@ export type Database = {
       }
       match_focused_tracks: {
         Args: {
+          p_brightness_max?: number
+          p_brightness_min?: number
           p_dance_max: number
           p_dance_min: number
           p_energy_max: number
           p_energy_min: number
           p_key?: string
           p_limit?: number
+          p_loudness_max?: number
+          p_loudness_min?: number
           p_seed_track_id?: string
           p_tempo_max: number
           p_tempo_min: number
