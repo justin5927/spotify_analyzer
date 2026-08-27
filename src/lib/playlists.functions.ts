@@ -861,6 +861,9 @@ export const searchLibraryTracks = createServerFn({ method: "POST" })
       tempo: row.tempo === null ? null : Number(row.tempo),
       energy: row.energy === null ? null : Number(row.energy),
       danceability: row.danceability === null ? null : Number(row.danceability),
+      loudness: row.loudness === null || row.loudness === undefined ? null : Number(row.loudness),
+      brightness:
+        row.brightness === null || row.brightness === undefined ? null : Number(row.brightness),
       songKey: row.song_key ?? null,
     }));
 
