@@ -405,38 +405,21 @@ function Playlists() {
   const playlistName2 = (id: string) =>
     playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
 
-  const filterFieldError = (value: number, min: number, max: number) => {
+  const filterFieldError = (value: number) => {
     if (!Number.isFinite(value)) return "Invalid";
-    if (value < min || value > max) return "Out of range";
     return null;
   };
 
-  const tempoMinError = filterFieldError(tempoMin, numericRanges.tempo.min, tempoMax);
-  const tempoMaxError = filterFieldError(tempoMax, tempoMin, numericRanges.tempo.max);
-  const energyMinError = filterFieldError(energyMin, numericRanges.energy.min, energyMax);
-  const energyMaxError = filterFieldError(energyMax, energyMin, numericRanges.energy.max);
-  const danceabilityMinError = filterFieldError(
-    danceabilityMin,
-    numericRanges.danceability.min,
-    danceabilityMax,
-  );
-  const danceabilityMaxError = filterFieldError(
-    danceabilityMax,
-    danceabilityMin,
-    numericRanges.danceability.max,
-  );
-  const loudnessMinError = filterFieldError(loudnessMin, numericRanges.loudness.min, loudnessMax);
-  const loudnessMaxError = filterFieldError(loudnessMax, loudnessMin, numericRanges.loudness.max);
-  const brightnessMinError = filterFieldError(
-    brightnessMin,
-    numericRanges.brightness.min,
-    brightnessMax,
-  );
-  const brightnessMaxError = filterFieldError(
-    brightnessMax,
-    brightnessMin,
-    numericRanges.brightness.max,
-  );
+  const tempoMinError = filterFieldError(tempoMin);
+  const tempoMaxError = filterFieldError(tempoMax);
+  const energyMinError = filterFieldError(energyMin);
+  const energyMaxError = filterFieldError(energyMax);
+  const danceabilityMinError = filterFieldError(danceabilityMin);
+  const danceabilityMaxError = filterFieldError(danceabilityMax);
+  const loudnessMinError = filterFieldError(loudnessMin);
+  const loudnessMaxError = filterFieldError(loudnessMax);
+  const brightnessMinError = filterFieldError(brightnessMin);
+  const brightnessMaxError = filterFieldError(brightnessMax);
 
   return (
     <AppShell>
@@ -515,7 +498,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo min ({fmt(numericRanges.tempo.min, 0)})
+                    Tempo min
                   </label>
                   <button
                     type="button"
@@ -531,8 +514,6 @@ function Playlists() {
                 </div>
                 <Input
                   type="number"
-                  min={numericRanges.tempo.min}
-                  max={numericRanges.tempo.max}
                   value={tempoMin}
                   disabled={!tempoFilterEnabled}
                   onChange={(event) => {
@@ -548,7 +529,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo max ({fmt(numericRanges.tempo.max, 0)})
+                    Tempo max
                   </label>
                   <button
                     type="button"
@@ -564,8 +545,6 @@ function Playlists() {
                 </div>
                 <Input
                   type="number"
-                  min={numericRanges.tempo.min}
-                  max={numericRanges.tempo.max}
                   value={tempoMax}
                   disabled={!tempoFilterEnabled}
                   onChange={(event) => {
@@ -581,7 +560,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy min ({fmt(numericRanges.energy.min, 2)})
+                    Energy min
                   </label>
                   <button
                     type="button"
@@ -598,8 +577,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.01"
-                  min={numericRanges.energy.min}
-                  max={numericRanges.energy.max}
                   value={energyMin}
                   disabled={!energyFilterEnabled}
                   onChange={(event) => {
@@ -615,7 +592,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy max ({fmt(numericRanges.energy.max, 2)})
+                    Energy max
                   </label>
                   <button
                     type="button"
@@ -632,8 +609,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.01"
-                  min={numericRanges.energy.min}
-                  max={numericRanges.energy.max}
                   value={energyMax}
                   disabled={!energyFilterEnabled}
                   onChange={(event) => {
@@ -649,7 +624,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance min ({fmt(numericRanges.danceability.min, 2)})
+                    Dance min
                   </label>
                   <button
                     type="button"
@@ -666,8 +641,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.01"
-                  min={numericRanges.danceability.min}
-                  max={numericRanges.danceability.max}
                   value={danceabilityMin}
                   disabled={!danceabilityFilterEnabled}
                   onChange={(event) => {
@@ -683,7 +656,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance max ({fmt(numericRanges.danceability.max, 2)})
+                    Dance max
                   </label>
                   <button
                     type="button"
@@ -700,8 +673,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.01"
-                  min={numericRanges.danceability.min}
-                  max={numericRanges.danceability.max}
                   value={danceabilityMax}
                   disabled={!danceabilityFilterEnabled}
                   onChange={(event) => {
@@ -717,7 +688,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Loudness min ({fmt(numericRanges.loudness.min, 1, "dB")})
+                    Loudness min
                   </label>
                   <button
                     type="button"
@@ -734,8 +705,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.1"
-                  min={numericRanges.loudness.min}
-                  max={numericRanges.loudness.max}
                   value={loudnessMin}
                   disabled={!loudnessFilterEnabled}
                   onChange={(event) => {
@@ -751,7 +720,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Loudness max ({fmt(numericRanges.loudness.max, 1, "dB")})
+                    Loudness max
                   </label>
                   <button
                     type="button"
@@ -768,8 +737,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="0.1"
-                  min={numericRanges.loudness.min}
-                  max={numericRanges.loudness.max}
                   value={loudnessMax}
                   disabled={!loudnessFilterEnabled}
                   onChange={(event) => {
@@ -785,7 +752,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Brightness min ({fmt(numericRanges.brightness.min, 0, "Hz")})
+                    Brightness min
                   </label>
                   <button
                     type="button"
@@ -802,8 +769,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="10"
-                  min={numericRanges.brightness.min}
-                  max={numericRanges.brightness.max}
                   value={brightnessMin}
                   disabled={!brightnessFilterEnabled}
                   onChange={(event) => {
@@ -819,7 +784,7 @@ function Playlists() {
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Brightness max ({fmt(numericRanges.brightness.max, 0, "Hz")})
+                    Brightness max
                   </label>
                   <button
                     type="button"
@@ -836,8 +801,6 @@ function Playlists() {
                 <Input
                   type="number"
                   step="10"
-                  min={numericRanges.brightness.min}
-                  max={numericRanges.brightness.max}
                   value={brightnessMax}
                   disabled={!brightnessFilterEnabled}
                   onChange={(event) => {
