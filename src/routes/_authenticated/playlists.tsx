@@ -305,38 +305,42 @@ function Playlists() {
     }
 
     const scored = candidates.map((candidate) => {
-      const parts: number[] = [];
-      const push = (value: number | null) => {
-        if (value !== null) parts.push(value);
+      let total = 0;
+      let weightSum = 0;
+      const push = (value: number | null, weight: number) => {
+        if (value === null || weight <= 0) return;
+        total += value * weight;
+        weightSum += weight;
       };
 
-      push(closeness(candidate.tempo, seed.tempo, 40));
-      push(closeness(candidate.energy, seed.energy, 0.5));
-      push(closeness(candidate.danceability, seed.danceability, 0.5));
-      push(closeness(candidate.loudness ?? null, seed.loudness ?? null, 12));
-      push(closeness(candidate.brightness ?? null, seed.brightness ?? null, 3000));
+      push(closeness(candidate.tempo, seed.tempo, 40), weights.tempo);
+      push(closeness(candidate.energy, seed.energy, 0.5), weights.energy);
+      push(closeness(candidate.danceability, seed.danceability, 0.5), weights.danceability);
+      push(closeness(candidate.loudness ?? null, seed.loudness ?? null, 12), weights.loudness);
+      push(closeness(candidate.brightness ?? null, seed.brightness ?? null, 3000), weights.brightness);
 
       // Key is a hard-ish trait: a different root drops the match noticeably.
       if (seed.songKey) {
         const same =
           candidate.songKey?.toUpperCase().startsWith(seed.songKey.toUpperCase()) ?? false;
-        parts.push(same ? 1 : 0.35);
+        push(same ? 1 : 0.35, weights.key);
       }
 
       // Active filters pull the score down when a track sits outside them.
-      if (tempoFilterEnabled) push(rangeMatch(candidate.tempo, tempoMin, tempoMax));
-      if (energyFilterEnabled) push(rangeMatch(candidate.energy, energyMin, energyMax));
+      if (tempoFilterEnabled) push(rangeMatch(candidate.tempo, tempoMin, tempoMax), weights.tempo);
+      if (energyFilterEnabled) push(rangeMatch(candidate.energy, energyMin, energyMax), weights.energy);
       if (danceabilityFilterEnabled)
-        push(rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax));
-      if (loudnessFilterEnabled) push(rangeMatch(candidate.loudness ?? null, loudnessMin, loudnessMax));
+        push(rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax), weights.danceability);
+      if (loudnessFilterEnabled)
+        push(rangeMatch(candidate.loudness ?? null, loudnessMin, loudnessMax), weights.loudness);
       if (brightnessFilterEnabled)
-        push(rangeMatch(candidate.brightness ?? null, brightnessMin, brightnessMax));
+        push(rangeMatch(candidate.brightness ?? null, brightnessMin, brightnessMax), weights.brightness);
       if (keyFilterEnabled && key !== "Any") {
         const same = candidate.songKey?.toUpperCase().startsWith(key.toUpperCase()) ?? false;
-        parts.push(same ? 1 : 0);
+        push(same ? 1 : 0, weights.key);
       }
 
-      const score = parts.length > 0 ? (parts.reduce((a, b) => a + b, 0) / parts.length) * 100 : 100;
+      const score = weightSum > 0 ? (total / weightSum) * 100 : 100;
       return { candidate, score: score as number | null };
     });
 
