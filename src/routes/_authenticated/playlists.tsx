@@ -658,16 +658,11 @@ function Playlists() {
                 Number of tracks
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  type="number"
+                <FreeNumberInput
+                  value={trackCount}
+                  onCommit={setTrackCount}
                   min={10}
                   max={100}
-                  value={trackCount}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setTrackCount(Math.min(Math.max(nextValue, 10), 100));
-                  }}
                   className="w-28"
                 />
               </div>
@@ -842,16 +837,11 @@ function Playlists() {
                       <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
                         Min match
                       </label>
-                      <Input
-                        type="number"
+                      <FreeNumberInput
+                        value={minMatch}
+                        onCommit={setMinMatch}
                         min={0}
                         max={100}
-                        value={minMatch}
-                        onChange={(event) => {
-                          const next = Number(event.target.value);
-                          if (Number.isNaN(next)) return;
-                          setMinMatch(Math.min(100, Math.max(0, next)));
-                        }}
                         className="h-8 w-20"
                       />
                       <span className="text-xs text-muted-foreground">%</span>
@@ -1527,6 +1517,62 @@ function PlaylistReport({ playlist, index }: { playlist: PlaylistAnalysis; index
 }
 
 /** Numeric filter input that lets you type freely and only settles the value on blur/Enter. */
+function FreeNumberInput({
+  value,
+  onCommit,
+  min,
+  max,
+  className,
+}: {
+  value: number;
+  onCommit: (next: number) => void;
+  min: number;
+  max: number;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    const parsed = Number(trimmed);
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || !Number.isFinite(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    onCommit(clamped);
+  };
+
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      value={draft}
+      className={className}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        focused.current = false;
+        commit();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commit();
+        }
+      }}
+    />
+  );
+}
+
 function FilterNumberField({
   label,
   enabled,
