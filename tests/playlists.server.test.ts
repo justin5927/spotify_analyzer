@@ -156,4 +156,58 @@ describe("focused playlist matching", () => {
       ),
     ).toBe(true);
   });
+
+  test("matches tracks against loudness and brightness ranges", () => {
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: 0.74,
+          danceability: 0.65,
+          loudness: -12,
+          brightness: 4200,
+          songKey: "C",
+        } as any,
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          loudnessMin: -20,
+          loudnessMax: -5,
+          brightnessMin: 3000,
+          brightnessMax: 5000,
+          key: "C",
+        } as any,
+      ),
+    ).toBe(true);
+
+    expect(
+      matchesAudioProfile(
+        {
+          tempo: 118,
+          energy: 0.74,
+          danceability: 0.65,
+          loudness: -1,
+          brightness: 9000,
+          songKey: "C",
+        } as any,
+        {
+          tempoMin: 100,
+          tempoMax: 130,
+          energyMin: 0.6,
+          energyMax: 0.9,
+          danceabilityMin: 0.5,
+          danceabilityMax: 0.8,
+          loudnessMin: -20,
+          loudnessMax: -5,
+          brightnessMin: 3000,
+          brightnessMax: 5000,
+          key: "C",
+        } as any,
+      ),
+    ).toBe(false);
+  });
 });

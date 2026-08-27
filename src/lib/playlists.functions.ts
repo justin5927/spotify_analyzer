@@ -10,6 +10,10 @@ export type AudioProfileFilters = {
   energyMax?: number | null;
   danceabilityMin?: number | null;
   danceabilityMax?: number | null;
+  loudnessMin?: number | null;
+  loudnessMax?: number | null;
+  brightnessMin?: number | null;
+  brightnessMax?: number | null;
   key?: string | null;
 };
 
@@ -18,6 +22,8 @@ export function matchesAudioProfile(
     tempo?: number | null;
     energy?: number | null;
     danceability?: number | null;
+    loudness?: number | null;
+    brightness?: number | null;
     songKey?: string | null;
   },
   filters: AudioProfileFilters,
@@ -54,6 +60,8 @@ export function matchesAudioProfile(
   const tempo = typeof track.tempo === "number" ? track.tempo : null;
   const energy = typeof track.energy === "number" ? track.energy : null;
   const danceability = typeof track.danceability === "number" ? track.danceability : null;
+  const loudness = typeof track.loudness === "number" ? track.loudness : null;
+  const brightness = typeof track.brightness === "number" ? track.brightness : null;
   const key = normalizeKey(track.songKey);
   const targetKey = normalizeKey(filters.key ?? null);
 
@@ -81,6 +89,26 @@ export function matchesAudioProfile(
     if (filters.danceabilityMax !== null && filters.danceabilityMax !== undefined && danceability > filters.danceabilityMax) return false;
   } else if (!danceabilityFilterIsOpen) {
     return false;
+  }
+
+  if (
+    filters.loudnessMin !== null &&
+    filters.loudnessMin !== undefined &&
+    filters.loudnessMax !== null &&
+    filters.loudnessMax !== undefined
+  ) {
+    if (loudness === null) return false;
+    if (loudness < filters.loudnessMin || loudness > filters.loudnessMax) return false;
+  }
+
+  if (
+    filters.brightnessMin !== null &&
+    filters.brightnessMin !== undefined &&
+    filters.brightnessMax !== null &&
+    filters.brightnessMax !== undefined
+  ) {
+    if (brightness === null) return false;
+    if (brightness < filters.brightnessMin || brightness > filters.brightnessMax) return false;
   }
 
   if (targetKey && (!key || key !== targetKey)) return false;
@@ -144,6 +172,8 @@ type FocusedMatchRow = {
   tempo: number | null;
   energy: number | null;
   danceability: number | null;
+  loudness: number | null;
+  brightness: number | null;
   song_key: string | null;
   total: number;
 };
@@ -161,6 +191,10 @@ async function matchFocusedTracks(
     energyMax: number;
     danceabilityMin: number;
     danceabilityMax: number;
+    loudnessMin?: number | null;
+    loudnessMax?: number | null;
+    brightnessMin?: number | null;
+    brightnessMax?: number | null;
     key?: string | null;
     seedTrackId?: string | null;
   },
@@ -180,6 +214,10 @@ async function matchFocusedTracks(
     p_energy_max: filters.energyMax,
     p_dance_min: filters.danceabilityMin,
     p_dance_max: filters.danceabilityMax,
+    p_loudness_min: filters.loudnessMin ?? null,
+    p_loudness_max: filters.loudnessMax ?? null,
+    p_brightness_min: filters.brightnessMin ?? null,
+    p_brightness_max: filters.brightnessMax ?? null,
     p_key: filters.key ?? null,
     p_seed_track_id: filters.seedTrackId ?? null,
     p_limit: limit,
@@ -317,6 +355,10 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       energyMax: z.number().min(0).max(1),
       danceabilityMin: z.number().min(0).max(1),
       danceabilityMax: z.number().min(0).max(1),
+      loudnessMin: z.number().min(-80).max(0).optional(),
+      loudnessMax: z.number().min(-80).max(0).optional(),
+      brightnessMin: z.number().min(0).max(20000).optional(),
+      brightnessMax: z.number().min(0).max(20000).optional(),
       key: z.string().trim().optional(),
       limit: z.number().int().min(10).max(100).default(40),
       /** Explicit ordered track URIs picked in the app; skips filter matching. */
@@ -335,6 +377,12 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
       if (data.danceabilityMin > data.danceabilityMax) {
         return fail("Danceability minimum must be lower than the maximum.");
       }
+      if (data.loudnessMin !== undefined && data.loudnessMax !== undefined && data.loudnessMin > data.loudnessMax) {
+        return fail("Loudness minimum must be lower than the maximum.");
+      }
+      if (data.brightnessMin !== undefined && data.brightnessMax !== undefined && data.brightnessMin > data.brightnessMax) {
+        return fail("Brightness minimum must be lower than the maximum.");
+      }
     }
 
     const token = await (await import("@/lib/spotify.server")).getValidAccessToken(context.userId);
@@ -352,6 +400,10 @@ export const buildFocusedPlaylist = createServerFn({ method: "POST" })
           energyMax: data.energyMax,
           danceabilityMin: data.danceabilityMin,
           danceabilityMax: data.danceabilityMax,
+          loudnessMin: data.loudnessMin ?? null,
+          loudnessMax: data.loudnessMax ?? null,
+          brightnessMin: data.brightnessMin ?? null,
+          brightnessMax: data.brightnessMax ?? null,
           key: data.key ?? null,
         },
         data.limit,
@@ -436,6 +488,10 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
       energyMax: z.number().min(0).max(1),
       danceabilityMin: z.number().min(0).max(1),
       danceabilityMax: z.number().min(0).max(1),
+      loudnessMin: z.number().min(-80).max(0).optional(),
+      loudnessMax: z.number().min(-80).max(0).optional(),
+      brightnessMin: z.number().min(0).max(20000).optional(),
+      brightnessMax: z.number().min(0).max(20000).optional(),
       key: z.string().trim().optional(),
     }),
   )
@@ -449,6 +505,10 @@ export const countFocusedMatches = createServerFn({ method: "POST" })
         energyMax: data.energyMax,
         danceabilityMin: data.danceabilityMin,
         danceabilityMax: data.danceabilityMax,
+        loudnessMin: data.loudnessMin ?? null,
+        loudnessMax: data.loudnessMax ?? null,
+        brightnessMin: data.brightnessMin ?? null,
+        brightnessMax: data.brightnessMax ?? null,
         key: data.key ?? null,
       },
       1,
@@ -690,6 +750,10 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
       energyMax: z.number().min(0).max(1),
       danceabilityMin: z.number().min(0).max(1),
       danceabilityMax: z.number().min(0).max(1),
+      loudnessMin: z.number().min(-80).max(0).optional(),
+      loudnessMax: z.number().min(-80).max(0).optional(),
+      brightnessMin: z.number().min(0).max(20000).optional(),
+      brightnessMax: z.number().min(0).max(20000).optional(),
       key: z.string().trim().optional(),
       seedTrackId: z.string().trim().max(64).optional(),
       limit: z.number().int().min(1).max(200).default(200),
@@ -705,6 +769,10 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
         energyMax: data.energyMax,
         danceabilityMin: data.danceabilityMin,
         danceabilityMax: data.danceabilityMax,
+        loudnessMin: data.loudnessMin ?? null,
+        loudnessMax: data.loudnessMax ?? null,
+        brightnessMin: data.brightnessMin ?? null,
+        brightnessMax: data.brightnessMax ?? null,
         key: data.key ?? null,
         seedTrackId: data.seedTrackId ?? null,
       },
@@ -721,6 +789,8 @@ export const previewFocusedMatches = createServerFn({ method: "POST" })
       tempo: row.tempo === null ? null : Number(row.tempo),
       energy: row.energy === null ? null : Number(row.energy),
       danceability: row.danceability === null ? null : Number(row.danceability),
+      loudness: row.loudness === null ? null : Number(row.loudness),
+      brightness: row.brightness === null ? null : Number(row.brightness),
       songKey: row.song_key ?? null,
     }));
 

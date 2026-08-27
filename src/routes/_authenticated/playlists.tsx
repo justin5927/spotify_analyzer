@@ -105,7 +105,17 @@ function Playlists() {
   const [energyFilterEnabled, setEnergyFilterEnabled] = useState(false);
   const [danceabilityMin, setDanceabilityMin] = useState(0);
   const [danceabilityMax, setDanceabilityMax] = useState(1);
+<<<<<<< Updated upstream
   const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(false);
+=======
+  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
+  const [loudnessMin, setLoudnessMin] = useState(-35);
+  const [loudnessMax, setLoudnessMax] = useState(-5);
+  const [loudnessFilterEnabled, setLoudnessFilterEnabled] = useState(true);
+  const [brightnessMin, setBrightnessMin] = useState(0);
+  const [brightnessMax, setBrightnessMax] = useState(8000);
+  const [brightnessFilterEnabled, setBrightnessFilterEnabled] = useState(true);
+>>>>>>> Stashed changes
   const initializedRangeDefaults = useRef(false);
 
 
@@ -124,13 +134,17 @@ function Playlists() {
       createPlaylist({
         data: {
           name: playlistName.trim() || "Focused mix",
-          description: `Tempo ${effectiveFilters.tempoMin}-${effectiveFilters.tempoMax} BPM · energy ${effectiveFilters.energyMin}-${effectiveFilters.energyMax} · dance ${effectiveFilters.danceabilityMin}-${effectiveFilters.danceabilityMax}${effectiveFilters.key ? ` · ${effectiveFilters.key}` : ""}`,
+          description: `Tempo ${effectiveFilters.tempoMin}-${effectiveFilters.tempoMax} BPM · energy ${effectiveFilters.energyMin}-${effectiveFilters.energyMax} · dance ${effectiveFilters.danceabilityMin}-${effectiveFilters.danceabilityMax} · loudness ${effectiveFilters.loudnessMin}-${effectiveFilters.loudnessMax} dB · brightness ${effectiveFilters.brightnessMin}-${effectiveFilters.brightnessMax} Hz${effectiveFilters.key ? ` · ${effectiveFilters.key}` : ""}`,
           tempoMin: effectiveFilters.tempoMin,
           tempoMax: effectiveFilters.tempoMax,
           energyMin: effectiveFilters.energyMin,
           energyMax: effectiveFilters.energyMax,
           danceabilityMin: effectiveFilters.danceabilityMin,
           danceabilityMax: effectiveFilters.danceabilityMax,
+          loudnessMin: effectiveFilters.loudnessMin,
+          loudnessMax: effectiveFilters.loudnessMax,
+          brightnessMin: effectiveFilters.brightnessMin,
+          brightnessMax: effectiveFilters.brightnessMax,
           key: effectiveFilters.key,
           limit: trackCount,
           ...(order.length > 0 ? { uris: order.slice(0, 100) } : {}),
@@ -172,10 +186,18 @@ function Playlists() {
       energyMax: energyFilterEnabled ? energyMax : 1,
       danceabilityMin: danceabilityFilterEnabled ? danceabilityMin : 0,
       danceabilityMax: danceabilityFilterEnabled ? danceabilityMax : 1,
+      loudnessMin: loudnessFilterEnabled ? loudnessMin : -60,
+      loudnessMax: loudnessFilterEnabled ? loudnessMax : 0,
+      brightnessMin: brightnessFilterEnabled ? brightnessMin : 0,
+      brightnessMax: brightnessFilterEnabled ? brightnessMax : 20000,
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
       seedTrackId: seed?.trackId,
     }),
+<<<<<<< Updated upstream
     [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, seed, tempoFilterEnabled, tempoMax, tempoMin],
+=======
+    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin],
+>>>>>>> Stashed changes
   );
 
   /** Nothing is previewed until the listener narrows the library somehow. */
@@ -240,6 +262,10 @@ function Playlists() {
           energyMax: queryFilters.energyMax,
           danceabilityMin: queryFilters.danceabilityMin,
           danceabilityMax: queryFilters.danceabilityMax,
+          loudnessMin: queryFilters.loudnessMin,
+          loudnessMax: queryFilters.loudnessMax,
+          brightnessMin: queryFilters.brightnessMin,
+          brightnessMax: queryFilters.brightnessMax,
           ...(queryFilters.key ? { key: queryFilters.key } : {}),
           ...(queryFilters.seedTrackId ? { seedTrackId: queryFilters.seedTrackId } : {}),
           limit: 200,
@@ -258,48 +284,120 @@ function Playlists() {
   const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
   const visibleCandidates = useMemo(() => {
+<<<<<<< Updated upstream
+=======
+    const songNeedle = songSearch.trim().toLowerCase();
+    const artistNeedle = artistSearch.trim().toLowerCase();
+
+    const rangeMatch = (value: number | null, min: number, max: number) => {
+      if (value === null) return 1;
+      if (value >= min && value <= max) return 1;
+      const closest = Math.min(Math.abs(value - min), Math.abs(value - max));
+      const span = Math.max(Math.abs(max - min), 1);
+      return Math.max(0, 1 - closest / span);
+    };
+
+>>>>>>> Stashed changes
     const scored = candidates.map((candidate) => {
       let score = 0;
       let dataPoints = 0;
 
       if (tempoFilterEnabled && candidate.tempo !== null) {
         dataPoints += 1;
-        const center = (tempoMin + tempoMax) / 2;
-        const spread = Math.max(1, tempoMax - tempoMin);
-        score += 1 - Math.min(1, Math.abs(candidate.tempo - center) / (spread / 2));
+        score += rangeMatch(candidate.tempo, tempoMin, tempoMax);
       }
 
       if (energyFilterEnabled && candidate.energy !== null) {
         dataPoints += 1;
-        const center = (energyMin + energyMax) / 2;
-        const spread = Math.max(0.01, energyMax - energyMin);
-        score += 1 - Math.min(1, Math.abs(candidate.energy - center) / (spread / 2));
+        score += rangeMatch(candidate.energy, energyMin, energyMax);
       }
 
       if (danceabilityFilterEnabled && candidate.danceability !== null) {
         dataPoints += 1;
-        const center = (danceabilityMin + danceabilityMax) / 2;
-        const spread = Math.max(0.01, danceabilityMax - danceabilityMin);
-        score += 1 - Math.min(1, Math.abs(candidate.danceability - center) / (spread / 2));
+        score += rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax);
       }
 
-      if (keyFilterEnabled && key !== "Any" && candidate.songKey) {
+      if (loudnessFilterEnabled && candidate.loudness !== null) {
         dataPoints += 1;
-        score += candidate.songKey.toUpperCase().startsWith(key.toUpperCase()) ? 1 : 0;
+        score += rangeMatch(candidate.loudness, loudnessMin, loudnessMax);
+      }
+
+      if (brightnessFilterEnabled && candidate.brightness !== null) {
+        dataPoints += 1;
+        score += rangeMatch(candidate.brightness, brightnessMin, brightnessMax);
+      }
+
+      if (keyFilterEnabled && key !== "Any") {
+        dataPoints += 1;
+        if (candidate.songKey) {
+          score += candidate.songKey.toUpperCase().startsWith(key.toUpperCase()) ? 1 : 0;
+        } else {
+          score += 0;
+        }
       }
 
       const normalizedScore = dataPoints > 0 ? (score / dataPoints) * 100 : 100;
       return { candidate, score: normalizedScore };
     });
 
+<<<<<<< Updated upstream
     return scored.sort((a, b) => b.score - a.score);
   }, [candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin]);
 
+=======
+    return scored
+      .filter(({ songMatch, artistMatch }) => songMatch && artistMatch)
+      .sort((a, b) => b.score - a.score);
+  }, [artistSearch, brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, songSearch, tempoFilterEnabled, tempoMax, tempoMin]);
+>>>>>>> Stashed changes
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
   );
 
+<<<<<<< Updated upstream
+=======
+  const numericRanges = useMemo(() => {
+    const tempoValues = candidates.map((candidate) => candidate.tempo).filter((value): value is number => value !== null);
+    const energyValues = candidates.map((candidate) => candidate.energy).filter((value): value is number => value !== null);
+    const danceValues = candidates.map((candidate) => candidate.danceability).filter((value): value is number => value !== null);
+    const loudnessValues = candidates.map((candidate) => candidate.loudness).filter((value): value is number => value !== null);
+    const brightnessValues = candidates.map((candidate) => candidate.brightness).filter((value): value is number => value !== null);
+
+    const rangeFor = (values: number[], fallbackMin: number, fallbackMax: number) => {
+      if (values.length === 0) return { min: fallbackMin, max: fallbackMax };
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      return { min, max };
+    };
+
+    return {
+      tempo: rangeFor(tempoValues, 0, 220),
+      energy: rangeFor(energyValues, 0, 1),
+      danceability: rangeFor(danceValues, 0, 1),
+      loudness: rangeFor(loudnessValues, -60, 0),
+      brightness: rangeFor(brightnessValues, 0, 8000),
+    };
+  }, [candidates]);
+
+  useEffect(() => {
+    if (initializedRangeDefaults.current) return;
+    if (candidates.length === 0) return;
+
+    setTempoMin(numericRanges.tempo.min);
+    setTempoMax(numericRanges.tempo.max);
+    setEnergyMin(numericRanges.energy.min);
+    setEnergyMax(numericRanges.energy.max);
+    setDanceabilityMin(numericRanges.danceability.min);
+    setDanceabilityMax(numericRanges.danceability.max);
+    setLoudnessMin(numericRanges.loudness.min);
+    setLoudnessMax(numericRanges.loudness.max);
+    setBrightnessMin(numericRanges.brightness.min);
+    setBrightnessMax(numericRanges.brightness.max);
+    initializedRangeDefaults.current = true;
+  }, [brightnessMax, brightnessMin, candidates.length, numericRanges.brightness.max, numericRanges.brightness.min, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.loudness.max, numericRanges.loudness.min, numericRanges.tempo.max, numericRanges.tempo.min]);
+
+>>>>>>> Stashed changes
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
 
@@ -376,6 +474,38 @@ function Playlists() {
   const playlistName2 = (id: string) =>
     playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
 
+  const filterFieldError = (value: number, min: number, max: number) => {
+    if (!Number.isFinite(value)) return "Invalid";
+    if (value < min || value > max) return "Out of range";
+    return null;
+  };
+
+  const tempoMinError = filterFieldError(tempoMin, numericRanges.tempo.min, tempoMax);
+  const tempoMaxError = filterFieldError(tempoMax, tempoMin, numericRanges.tempo.max);
+  const energyMinError = filterFieldError(energyMin, numericRanges.energy.min, energyMax);
+  const energyMaxError = filterFieldError(energyMax, energyMin, numericRanges.energy.max);
+  const danceabilityMinError = filterFieldError(
+    danceabilityMin,
+    numericRanges.danceability.min,
+    danceabilityMax,
+  );
+  const danceabilityMaxError = filterFieldError(
+    danceabilityMax,
+    danceabilityMin,
+    numericRanges.danceability.max,
+  );
+  const loudnessMinError = filterFieldError(loudnessMin, numericRanges.loudness.min, loudnessMax);
+  const loudnessMaxError = filterFieldError(loudnessMax, loudnessMin, numericRanges.loudness.max);
+  const brightnessMinError = filterFieldError(
+    brightnessMin,
+    numericRanges.brightness.min,
+    brightnessMax,
+  );
+  const brightnessMaxError = filterFieldError(
+    brightnessMax,
+    brightnessMin,
+    numericRanges.brightness.max,
+  );
 
   return (
     <AppShell>
@@ -476,10 +606,13 @@ function Playlists() {
                   disabled={!tempoFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setTempoMin(Math.min(Math.max(nextValue, numericRanges.tempo.min), tempoMax));
+                    if (!Number.isFinite(nextValue)) return;
+                    setTempoMin(nextValue);
                   }}
                 />
+                {tempoMinError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{tempoMinError}</p>
+                ) : null}
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -506,10 +639,13 @@ function Playlists() {
                   disabled={!tempoFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setTempoMax(Math.min(Math.max(nextValue, tempoMin), numericRanges.tempo.max));
+                    if (!Number.isFinite(nextValue)) return;
+                    setTempoMax(nextValue);
                   }}
                 />
+                {tempoMaxError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{tempoMaxError}</p>
+                ) : null}
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -537,10 +673,13 @@ function Playlists() {
                   disabled={!energyFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setEnergyMin(Math.min(Math.max(nextValue, numericRanges.energy.min), energyMax));
+                    if (!Number.isFinite(nextValue)) return;
+                    setEnergyMin(nextValue);
                   }}
                 />
+                {energyMinError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{energyMinError}</p>
+                ) : null}
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -568,10 +707,13 @@ function Playlists() {
                   disabled={!energyFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setEnergyMax(Math.min(Math.max(nextValue, energyMin), numericRanges.energy.max));
+                    if (!Number.isFinite(nextValue)) return;
+                    setEnergyMax(nextValue);
                   }}
                 />
+                {energyMaxError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{energyMaxError}</p>
+                ) : null}
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -599,12 +741,13 @@ function Playlists() {
                   disabled={!danceabilityFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setDanceabilityMin(
-                      Math.min(Math.max(nextValue, numericRanges.danceability.min), danceabilityMax),
-                    );
+                    if (!Number.isFinite(nextValue)) return;
+                    setDanceabilityMin(nextValue);
                   }}
                 />
+                {danceabilityMinError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{danceabilityMinError}</p>
+                ) : null}
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -632,12 +775,149 @@ function Playlists() {
                   disabled={!danceabilityFilterEnabled}
                   onChange={(event) => {
                     const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setDanceabilityMax(
-                      Math.min(Math.max(nextValue, danceabilityMin), numericRanges.danceability.max),
-                    );
+                    if (!Number.isFinite(nextValue)) return;
+                    setDanceabilityMax(nextValue);
                   }}
                 />
+                {danceabilityMaxError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{danceabilityMaxError}</p>
+                ) : null}
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
+                    Loudness min ({fmt(numericRanges.loudness.min, 1, "dB")})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setLoudnessFilterEnabled((current) => !current)}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+                      loudnessFilterEnabled
+                        ? "border-primary/60 bg-primary/10 text-primary"
+                        : "border-border bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    {loudnessFilterEnabled ? "On" : "Off"}
+                  </button>
+                </div>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min={numericRanges.loudness.min}
+                  max={numericRanges.loudness.max}
+                  value={loudnessMin}
+                  disabled={!loudnessFilterEnabled}
+                  onChange={(event) => {
+                    const nextValue = Number(event.target.value);
+                    if (!Number.isFinite(nextValue)) return;
+                    setLoudnessMin(nextValue);
+                  }}
+                />
+                {loudnessMinError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{loudnessMinError}</p>
+                ) : null}
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
+                    Loudness max ({fmt(numericRanges.loudness.max, 1, "dB")})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setLoudnessFilterEnabled((current) => !current)}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+                      loudnessFilterEnabled
+                        ? "border-primary/60 bg-primary/10 text-primary"
+                        : "border-border bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    {loudnessFilterEnabled ? "On" : "Off"}
+                  </button>
+                </div>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min={numericRanges.loudness.min}
+                  max={numericRanges.loudness.max}
+                  value={loudnessMax}
+                  disabled={!loudnessFilterEnabled}
+                  onChange={(event) => {
+                    const nextValue = Number(event.target.value);
+                    if (!Number.isFinite(nextValue)) return;
+                    setLoudnessMax(nextValue);
+                  }}
+                />
+                {loudnessMaxError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{loudnessMaxError}</p>
+                ) : null}
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
+                    Brightness min ({fmt(numericRanges.brightness.min, 0, "Hz")})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setBrightnessFilterEnabled((current) => !current)}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+                      brightnessFilterEnabled
+                        ? "border-primary/60 bg-primary/10 text-primary"
+                        : "border-border bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    {brightnessFilterEnabled ? "On" : "Off"}
+                  </button>
+                </div>
+                <Input
+                  type="number"
+                  step="10"
+                  min={numericRanges.brightness.min}
+                  max={numericRanges.brightness.max}
+                  value={brightnessMin}
+                  disabled={!brightnessFilterEnabled}
+                  onChange={(event) => {
+                    const nextValue = Number(event.target.value);
+                    if (!Number.isFinite(nextValue)) return;
+                    setBrightnessMin(nextValue);
+                  }}
+                />
+                {brightnessMinError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{brightnessMinError}</p>
+                ) : null}
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
+                    Brightness max ({fmt(numericRanges.brightness.max, 0, "Hz")})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setBrightnessFilterEnabled((current) => !current)}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+                      brightnessFilterEnabled
+                        ? "border-primary/60 bg-primary/10 text-primary"
+                        : "border-border bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    {brightnessFilterEnabled ? "On" : "Off"}
+                  </button>
+                </div>
+                <Input
+                  type="number"
+                  step="10"
+                  min={numericRanges.brightness.min}
+                  max={numericRanges.brightness.max}
+                  value={brightnessMax}
+                  disabled={!brightnessFilterEnabled}
+                  onChange={(event) => {
+                    const nextValue = Number(event.target.value);
+                    if (!Number.isFinite(nextValue)) return;
+                    setBrightnessMax(nextValue);
+                  }}
+                />
+                {brightnessMaxError ? (
+                  <p className="mt-1 text-[10px] text-red-400">{brightnessMaxError}</p>
+                ) : null}
               </div>
             </div>
           </div>
