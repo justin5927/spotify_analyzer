@@ -658,16 +658,11 @@ function Playlists() {
                 Number of tracks
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  type="number"
+                <FreeNumberInput
+                  value={trackCount}
+                  onCommit={setTrackCount}
                   min={10}
                   max={100}
-                  value={trackCount}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (Number.isNaN(nextValue)) return;
-                    setTrackCount(Math.min(Math.max(nextValue, 10), 100));
-                  }}
                   className="w-28"
                 />
               </div>
@@ -842,16 +837,11 @@ function Playlists() {
                       <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
                         Min match
                       </label>
-                      <Input
-                        type="number"
+                      <FreeNumberInput
+                        value={minMatch}
+                        onCommit={setMinMatch}
                         min={0}
                         max={100}
-                        value={minMatch}
-                        onChange={(event) => {
-                          const next = Number(event.target.value);
-                          if (Number.isNaN(next)) return;
-                          setMinMatch(Math.min(100, Math.max(0, next)));
-                        }}
                         className="h-8 w-20"
                       />
                       <span className="text-xs text-muted-foreground">%</span>
