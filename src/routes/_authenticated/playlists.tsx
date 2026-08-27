@@ -93,7 +93,17 @@ function Playlists() {
   const [librarySearch, setLibrarySearch] = useState("");
   const [seed, setSeed] = useState<FocusedCandidate | null>(null);
   /** Minimum similarity (%) a track needs to stay in the list when a seed is set. */
-  const [minMatch, setMinMatch] = useState(80);
+  const [minMatch, setMinMatch] = useState(70);
+  /** Relative importance of each trait in the similarity score. */
+  const [weights, setWeights] = useState<Record<WeightKey, number>>({
+    tempo: 1,
+    energy: 1,
+    danceability: 1,
+    loudness: 1,
+    brightness: 1,
+    key: 1,
+  });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [created, setCreated] = useState<{ url: string; count: number; name: string } | null>(null);
   const [playlistName, setPlaylistName] = useState("Mix");
   const [key, setKey] = useState<string>("Any");
