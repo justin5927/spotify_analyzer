@@ -31,6 +31,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { KeyDistribution } from "@/components/feature-charts";
 import { formatNumber } from "@/lib/format";
 import { colorFor } from "@/lib/features";
@@ -833,7 +843,7 @@ function Playlists() {
                                   min={0}
                                   max={3}
                                   step={0.1}
-                                  onValueChange={([value]) =>
+                                  onValueChange={([value]: number[]) =>
                                     setWeights((current) => ({
                                       ...current,
                                       [field.key]: value ?? 0,
