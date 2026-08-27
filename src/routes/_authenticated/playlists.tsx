@@ -808,13 +808,15 @@ function Playlists() {
                 <ul className="max-h-[26rem] space-y-1 overflow-y-auto pr-1">
                   {visibleCandidates.map(({ candidate, score }) => {
                     const active = picked.includes(candidate.uri);
-                    const matchPct = Math.round(score);
+                    const matchPct = score === null ? null : Math.round(score);
                     const matchTone =
-                      matchPct >= 80
-                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
-                        : matchPct >= 60
-                          ? "bg-amber-500/15 text-amber-300 border-amber-400/30"
-                          : "bg-rose-500/15 text-rose-300 border-rose-400/30";
+                      matchPct === null
+                        ? ""
+                        : matchPct >= 80
+                          ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                          : matchPct >= 60
+                            ? "bg-amber-500/15 text-amber-300 border-amber-400/30"
+                            : "bg-rose-500/15 text-rose-300 border-rose-400/30";
                     return (
                       <li key={candidate.uri}>
                         <button
