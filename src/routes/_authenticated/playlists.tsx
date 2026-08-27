@@ -873,9 +873,11 @@ function Playlists() {
                             </span>
                           </span>
                           <span className="shrink-0 text-right text-[11px] leading-tight text-muted-foreground">
-                            <span className={`mb-1 inline-flex rounded-full border px-1.5 py-0.5 font-medium ${matchTone}`}>
-                              {matchPct}%
-                            </span>
+                            {matchPct !== null && (
+                              <span className={`mb-1 inline-flex rounded-full border px-1.5 py-0.5 font-medium ${matchTone}`}>
+                                {matchPct}%
+                              </span>
+                            )}
                             <span className="block">{fmt(candidate.tempo, 0, "BPM")}</span>
                             <span className="block">
                               {candidate.songKey ?? "—"} · E {fmt(candidate.energy, 2)} · D{" "}
