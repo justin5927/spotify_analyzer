@@ -70,6 +70,18 @@ export const Route = createFileRoute("/_authenticated/playlists")({
 
 const MAX_SELECTED = 3;
 
+type WeightKey = "tempo" | "energy" | "danceability" | "loudness" | "brightness" | "key";
+type Weights = { [K in WeightKey]: number };
+
+const WEIGHT_FIELDS: { key: WeightKey; label: string }[] = [
+  { key: "tempo", label: "Tempo" },
+  { key: "energy", label: "Energy" },
+  { key: "danceability", label: "Danceability" },
+  { key: "loudness", label: "Loudness" },
+  { key: "brightness", label: "Brightness" },
+  { key: "key", label: "Key" },
+];
+
 function fmt(value: number | null, digits = 0, unit = "") {
   if (value === null || Number.isNaN(value)) return "—";
   return `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`;
