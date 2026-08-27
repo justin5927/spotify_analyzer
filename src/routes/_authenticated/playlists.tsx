@@ -174,23 +174,26 @@ function Playlists() {
     },
   });
 
-  const effectiveFilters = useMemo(
-    () => ({
-      tempoMin: tempoFilterEnabled ? tempoMin : 0,
-      tempoMax: tempoFilterEnabled ? tempoMax : 300,
-      energyMin: energyFilterEnabled ? energyMin : 0,
-      energyMax: energyFilterEnabled ? energyMax : 1,
-      danceabilityMin: danceabilityFilterEnabled ? danceabilityMin : 0,
-      danceabilityMax: danceabilityFilterEnabled ? danceabilityMax : 1,
-      loudnessMin: loudnessFilterEnabled ? loudnessMin : -60,
-      loudnessMax: loudnessFilterEnabled ? loudnessMax : 0,
-      brightnessMin: brightnessFilterEnabled ? brightnessMin : 0,
-      brightnessMax: brightnessFilterEnabled ? brightnessMax : 20000,
+  const effectiveFilters = useMemo(() => {
+    // Free-form typing can exceed the accepted server ranges; clamp instead of erroring.
+    const clamp = (value: number, min: number, max: number, fallback: number) =>
+      Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+    return {
+      tempoMin: tempoFilterEnabled ? clamp(tempoMin, 0, 300, 0) : 0,
+      tempoMax: tempoFilterEnabled ? clamp(tempoMax, 0, 300, 300) : 300,
+      energyMin: energyFilterEnabled ? clamp(energyMin, 0, 1, 0) : 0,
+      energyMax: energyFilterEnabled ? clamp(energyMax, 0, 1, 1) : 1,
+      danceabilityMin: danceabilityFilterEnabled ? clamp(danceabilityMin, 0, 1, 0) : 0,
+      danceabilityMax: danceabilityFilterEnabled ? clamp(danceabilityMax, 0, 1, 1) : 1,
+      loudnessMin: loudnessFilterEnabled ? clamp(loudnessMin, -80, 0, -60) : -60,
+      loudnessMax: loudnessFilterEnabled ? clamp(loudnessMax, -80, 0, 0) : 0,
+      brightnessMin: brightnessFilterEnabled ? clamp(brightnessMin, 0, 20000, 0) : 0,
+      brightnessMax: brightnessFilterEnabled ? clamp(brightnessMax, 0, 20000, 20000) : 20000,
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
       seedTrackId: seed?.trackId,
-    }),
-    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, seed, tempoFilterEnabled, tempoMax, tempoMin],
-  );
+    };
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, seed, tempoFilterEnabled, tempoMax, tempoMin]);
+
 
   /** Nothing is previewed until the listener narrows the library somehow. */
   const hasCriteria =
@@ -215,7 +218,7 @@ function Playlists() {
 
   const numericRanges = useMemo(
     () => ({
-      tempo: { min: 0, max: bounds.data?.maxTempo ?? 220 },
+      tempo: { min: 0, max: Math.min(300, bounds.data?.maxTempo ?? 220) },
       energy: { min: 0, max: bounds.data?.maxEnergy ?? 1 },
       danceability: { min: 0, max: bounds.data?.maxDanceability ?? 1 },
       loudness: { min: -60, max: 0 },
