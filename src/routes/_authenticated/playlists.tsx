@@ -105,17 +105,13 @@ function Playlists() {
   const [energyFilterEnabled, setEnergyFilterEnabled] = useState(false);
   const [danceabilityMin, setDanceabilityMin] = useState(0);
   const [danceabilityMax, setDanceabilityMax] = useState(1);
-<<<<<<< Updated upstream
   const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(false);
-=======
-  const [danceabilityFilterEnabled, setDanceabilityFilterEnabled] = useState(true);
   const [loudnessMin, setLoudnessMin] = useState(-35);
   const [loudnessMax, setLoudnessMax] = useState(-5);
-  const [loudnessFilterEnabled, setLoudnessFilterEnabled] = useState(true);
+  const [loudnessFilterEnabled, setLoudnessFilterEnabled] = useState(false);
   const [brightnessMin, setBrightnessMin] = useState(0);
   const [brightnessMax, setBrightnessMax] = useState(8000);
-  const [brightnessFilterEnabled, setBrightnessFilterEnabled] = useState(true);
->>>>>>> Stashed changes
+  const [brightnessFilterEnabled, setBrightnessFilterEnabled] = useState(false);
   const initializedRangeDefaults = useRef(false);
 
 
@@ -193,11 +189,7 @@ function Playlists() {
       key: keyFilterEnabled && key !== "Any" ? key : undefined,
       seedTrackId: seed?.trackId,
     }),
-<<<<<<< Updated upstream
-    [danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, seed, tempoFilterEnabled, tempoMax, tempoMin],
-=======
-    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin],
->>>>>>> Stashed changes
+    [brightnessFilterEnabled, brightnessMax, brightnessMin, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, seed, tempoFilterEnabled, tempoMax, tempoMin],
   );
 
   /** Nothing is previewed until the listener narrows the library somehow. */
@@ -226,6 +218,8 @@ function Playlists() {
       tempo: { min: 0, max: bounds.data?.maxTempo ?? 220 },
       energy: { min: 0, max: bounds.data?.maxEnergy ?? 1 },
       danceability: { min: 0, max: bounds.data?.maxDanceability ?? 1 },
+      loudness: { min: -60, max: 0 },
+      brightness: { min: 0, max: 8000 },
     }),
     [bounds.data],
   );
@@ -284,11 +278,6 @@ function Playlists() {
   const totalMatches = hasCriteria ? (preview.data?.total ?? 0) : 0;
 
   const visibleCandidates = useMemo(() => {
-<<<<<<< Updated upstream
-=======
-    const songNeedle = songSearch.trim().toLowerCase();
-    const artistNeedle = artistSearch.trim().toLowerCase();
-
     const rangeMatch = (value: number | null, min: number, max: number) => {
       if (value === null) return 1;
       if (value >= min && value <= max) return 1;
@@ -297,7 +286,7 @@ function Playlists() {
       return Math.max(0, 1 - closest / span);
     };
 
->>>>>>> Stashed changes
+
     const scored = candidates.map((candidate) => {
       let score = 0;
       let dataPoints = 0;
@@ -317,15 +306,6 @@ function Playlists() {
         score += rangeMatch(candidate.danceability, danceabilityMin, danceabilityMax);
       }
 
-      if (loudnessFilterEnabled && candidate.loudness !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.loudness, loudnessMin, loudnessMax);
-      }
-
-      if (brightnessFilterEnabled && candidate.brightness !== null) {
-        dataPoints += 1;
-        score += rangeMatch(candidate.brightness, brightnessMin, brightnessMax);
-      }
 
       if (keyFilterEnabled && key !== "Any") {
         dataPoints += 1;
@@ -340,64 +320,15 @@ function Playlists() {
       return { candidate, score: normalizedScore };
     });
 
-<<<<<<< Updated upstream
     return scored.sort((a, b) => b.score - a.score);
-  }, [candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, tempoFilterEnabled, tempoMax, tempoMin]);
+  }, [brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, tempoFilterEnabled, tempoMax, tempoMin]);
 
-=======
-    return scored
-      .filter(({ songMatch, artistMatch }) => songMatch && artistMatch)
-      .sort((a, b) => b.score - a.score);
-  }, [artistSearch, brightnessFilterEnabled, brightnessMax, brightnessMin, candidates, danceabilityFilterEnabled, danceabilityMax, danceabilityMin, energyFilterEnabled, energyMax, energyMin, key, keyFilterEnabled, loudnessFilterEnabled, loudnessMax, loudnessMin, songSearch, tempoFilterEnabled, tempoMax, tempoMin]);
->>>>>>> Stashed changes
+
   const byUri = useMemo(
     () => new Map(candidates.map((candidate) => [candidate.uri, candidate])),
     [candidates],
   );
 
-<<<<<<< Updated upstream
-=======
-  const numericRanges = useMemo(() => {
-    const tempoValues = candidates.map((candidate) => candidate.tempo).filter((value): value is number => value !== null);
-    const energyValues = candidates.map((candidate) => candidate.energy).filter((value): value is number => value !== null);
-    const danceValues = candidates.map((candidate) => candidate.danceability).filter((value): value is number => value !== null);
-    const loudnessValues = candidates.map((candidate) => candidate.loudness).filter((value): value is number => value !== null);
-    const brightnessValues = candidates.map((candidate) => candidate.brightness).filter((value): value is number => value !== null);
-
-    const rangeFor = (values: number[], fallbackMin: number, fallbackMax: number) => {
-      if (values.length === 0) return { min: fallbackMin, max: fallbackMax };
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      return { min, max };
-    };
-
-    return {
-      tempo: rangeFor(tempoValues, 0, 220),
-      energy: rangeFor(energyValues, 0, 1),
-      danceability: rangeFor(danceValues, 0, 1),
-      loudness: rangeFor(loudnessValues, -60, 0),
-      brightness: rangeFor(brightnessValues, 0, 8000),
-    };
-  }, [candidates]);
-
-  useEffect(() => {
-    if (initializedRangeDefaults.current) return;
-    if (candidates.length === 0) return;
-
-    setTempoMin(numericRanges.tempo.min);
-    setTempoMax(numericRanges.tempo.max);
-    setEnergyMin(numericRanges.energy.min);
-    setEnergyMax(numericRanges.energy.max);
-    setDanceabilityMin(numericRanges.danceability.min);
-    setDanceabilityMax(numericRanges.danceability.max);
-    setLoudnessMin(numericRanges.loudness.min);
-    setLoudnessMax(numericRanges.loudness.max);
-    setBrightnessMin(numericRanges.brightness.min);
-    setBrightnessMax(numericRanges.brightness.max);
-    initializedRangeDefaults.current = true;
-  }, [brightnessMax, brightnessMin, candidates.length, numericRanges.brightness.max, numericRanges.brightness.min, numericRanges.danceability.max, numericRanges.danceability.min, numericRanges.energy.max, numericRanges.energy.min, numericRanges.loudness.max, numericRanges.loudness.min, numericRanges.tempo.max, numericRanges.tempo.min]);
-
->>>>>>> Stashed changes
   // Drop picks that no longer match the current filters.
   const picked = useMemo(() => order.filter((uri) => byUri.has(uri)), [order, byUri]);
 
