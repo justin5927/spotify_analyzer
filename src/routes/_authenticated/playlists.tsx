@@ -408,21 +408,8 @@ function Playlists() {
   const playlistName2 = (id: string) =>
     playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
 
-  const filterFieldError = (value: number) => {
-    if (!Number.isFinite(value)) return "Invalid";
-    return null;
-  };
 
-  const tempoMinError = filterFieldError(tempoMin);
-  const tempoMaxError = filterFieldError(tempoMax);
-  const energyMinError = filterFieldError(energyMin);
-  const energyMaxError = filterFieldError(energyMax);
-  const danceabilityMinError = filterFieldError(danceabilityMin);
-  const danceabilityMaxError = filterFieldError(danceabilityMax);
-  const loudnessMinError = filterFieldError(loudnessMin);
-  const loudnessMaxError = filterFieldError(loudnessMax);
-  const brightnessMinError = filterFieldError(brightnessMin);
-  const brightnessMaxError = filterFieldError(brightnessMax);
+
 
   return (
     <AppShell>
