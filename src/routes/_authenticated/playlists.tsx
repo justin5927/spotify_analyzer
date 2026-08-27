@@ -1517,6 +1517,62 @@ function PlaylistReport({ playlist, index }: { playlist: PlaylistAnalysis; index
 }
 
 /** Numeric filter input that lets you type freely and only settles the value on blur/Enter. */
+function FreeNumberInput({
+  value,
+  onCommit,
+  min,
+  max,
+  className,
+}: {
+  value: number;
+  onCommit: (next: number) => void;
+  min: number;
+  max: number;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    const parsed = Number(trimmed);
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || !Number.isFinite(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    onCommit(clamped);
+  };
+
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      value={draft}
+      className={className}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        focused.current = false;
+        commit();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commit();
+        }
+      }}
+    />
+  );
+}
+
 function FilterNumberField({
   label,
   enabled,
