@@ -408,21 +408,8 @@ function Playlists() {
   const playlistName2 = (id: string) =>
     playlists.data?.playlists.find((item) => item.id === id)?.name ?? "Playlist";
 
-  const filterFieldError = (value: number) => {
-    if (!Number.isFinite(value)) return "Invalid";
-    return null;
-  };
 
-  const tempoMinError = filterFieldError(tempoMin);
-  const tempoMaxError = filterFieldError(tempoMax);
-  const energyMinError = filterFieldError(energyMin);
-  const energyMaxError = filterFieldError(energyMax);
-  const danceabilityMinError = filterFieldError(danceabilityMin);
-  const danceabilityMaxError = filterFieldError(danceabilityMax);
-  const loudnessMinError = filterFieldError(loudnessMin);
-  const loudnessMaxError = filterFieldError(loudnessMax);
-  const brightnessMinError = filterFieldError(brightnessMin);
-  const brightnessMaxError = filterFieldError(brightnessMax);
+
 
   return (
     <AppShell>
@@ -498,325 +485,114 @@ function Playlists() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo min
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setTempoFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      tempoFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {tempoFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  value={tempoMin}
-                  disabled={!tempoFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setTempoMin(nextValue);
-                  }}
-                />
-                {tempoMinError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{tempoMinError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Tempo max
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setTempoFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      tempoFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {tempoFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  value={tempoMax}
-                  disabled={!tempoFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setTempoMax(nextValue);
-                  }}
-                />
-                {tempoMaxError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{tempoMaxError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy min
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setEnergyFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      energyFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {energyFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={energyMin}
-                  disabled={!energyFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setEnergyMin(nextValue);
-                  }}
-                />
-                {energyMinError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{energyMinError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Energy max
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setEnergyFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      energyFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {energyFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={energyMax}
-                  disabled={!energyFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setEnergyMax(nextValue);
-                  }}
-                />
-                {energyMaxError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{energyMaxError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance min
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setDanceabilityFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      danceabilityFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {danceabilityFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={danceabilityMin}
-                  disabled={!danceabilityFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setDanceabilityMin(nextValue);
-                  }}
-                />
-                {danceabilityMinError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{danceabilityMinError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Dance max
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setDanceabilityFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      danceabilityFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {danceabilityFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={danceabilityMax}
-                  disabled={!danceabilityFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setDanceabilityMax(nextValue);
-                  }}
-                />
-                {danceabilityMaxError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{danceabilityMaxError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Loudness min
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setLoudnessFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      loudnessFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {loudnessFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.1"
-                  value={loudnessMin}
-                  disabled={!loudnessFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setLoudnessMin(nextValue);
-                  }}
-                />
-                {loudnessMinError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{loudnessMinError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Loudness max
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setLoudnessFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      loudnessFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {loudnessFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="0.1"
-                  value={loudnessMax}
-                  disabled={!loudnessFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setLoudnessMax(nextValue);
-                  }}
-                />
-                {loudnessMaxError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{loudnessMaxError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Brightness min
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setBrightnessFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      brightnessFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {brightnessFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="10"
-                  value={brightnessMin}
-                  disabled={!brightnessFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setBrightnessMin(nextValue);
-                  }}
-                />
-                {brightnessMinError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{brightnessMinError}</p>
-                ) : null}
-              </div>
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-                    Brightness max
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setBrightnessFilterEnabled((current) => !current)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
-                      brightnessFilterEnabled
-                        ? "border-primary/60 bg-primary/10 text-primary"
-                        : "border-border bg-muted/50 text-muted-foreground"
-                    }`}
-                  >
-                    {brightnessFilterEnabled ? "On" : "Off"}
-                  </button>
-                </div>
-                <Input
-                  type="number"
-                  step="10"
-                  value={brightnessMax}
-                  disabled={!brightnessFilterEnabled}
-                  onChange={(event) => {
-                    const nextValue = Number(event.target.value);
-                    if (!Number.isFinite(nextValue)) return;
-                    setBrightnessMax(nextValue);
-                  }}
-                />
-                {brightnessMaxError ? (
-                  <p className="mt-1 text-[10px] text-red-400">{brightnessMaxError}</p>
-                ) : null}
-              </div>
+              <FilterNumberField
+                label="Tempo min"
+                enabled={tempoFilterEnabled}
+                onToggle={() => setTempoFilterEnabled((current) => !current)}
+                value={tempoMin}
+                onCommit={setTempoMin}
+                min={0}
+                max={300}
+                step={1}
+                unit="BPM"
+              />
+              <FilterNumberField
+                label="Tempo max"
+                enabled={tempoFilterEnabled}
+                onToggle={() => setTempoFilterEnabled((current) => !current)}
+                value={tempoMax}
+                onCommit={setTempoMax}
+                min={0}
+                max={300}
+                step={1}
+                unit="BPM"
+              />
+              <FilterNumberField
+                label="Energy min"
+                enabled={energyFilterEnabled}
+                onToggle={() => setEnergyFilterEnabled((current) => !current)}
+                value={energyMin}
+                onCommit={setEnergyMin}
+                min={0}
+                max={1}
+                step={0.01}
+              />
+              <FilterNumberField
+                label="Energy max"
+                enabled={energyFilterEnabled}
+                onToggle={() => setEnergyFilterEnabled((current) => !current)}
+                value={energyMax}
+                onCommit={setEnergyMax}
+                min={0}
+                max={1}
+                step={0.01}
+              />
+              <FilterNumberField
+                label="Dance min"
+                enabled={danceabilityFilterEnabled}
+                onToggle={() => setDanceabilityFilterEnabled((current) => !current)}
+                value={danceabilityMin}
+                onCommit={setDanceabilityMin}
+                min={0}
+                max={1}
+                step={0.01}
+              />
+              <FilterNumberField
+                label="Dance max"
+                enabled={danceabilityFilterEnabled}
+                onToggle={() => setDanceabilityFilterEnabled((current) => !current)}
+                value={danceabilityMax}
+                onCommit={setDanceabilityMax}
+                min={0}
+                max={1}
+                step={0.01}
+              />
+              <FilterNumberField
+                label="Loudness min"
+                enabled={loudnessFilterEnabled}
+                onToggle={() => setLoudnessFilterEnabled((current) => !current)}
+                value={loudnessMin}
+                onCommit={setLoudnessMin}
+                min={-80}
+                max={0}
+                step={0.1}
+                unit="dB"
+              />
+              <FilterNumberField
+                label="Loudness max"
+                enabled={loudnessFilterEnabled}
+                onToggle={() => setLoudnessFilterEnabled((current) => !current)}
+                value={loudnessMax}
+                onCommit={setLoudnessMax}
+                min={-80}
+                max={0}
+                step={0.1}
+                unit="dB"
+              />
+              <FilterNumberField
+                label="Brightness min"
+                enabled={brightnessFilterEnabled}
+                onToggle={() => setBrightnessFilterEnabled((current) => !current)}
+                value={brightnessMin}
+                onCommit={setBrightnessMin}
+                min={0}
+                max={20000}
+                step={10}
+                unit="Hz"
+              />
+              <FilterNumberField
+                label="Brightness max"
+                enabled={brightnessFilterEnabled}
+                onToggle={() => setBrightnessFilterEnabled((current) => !current)}
+                value={brightnessMax}
+                onCommit={setBrightnessMax}
+                min={0}
+                max={20000}
+                step={10}
+                unit="Hz"
+              />
             </div>
+
           </div>
 
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -1568,5 +1344,99 @@ function PlaylistReport({ playlist, index }: { playlist: PlaylistAnalysis; index
         </div>
       </div>
     </Panel>
+  );
+}
+
+/** Numeric filter input that lets you type freely and only settles the value on blur/Enter. */
+function FilterNumberField({
+  label,
+  enabled,
+  onToggle,
+  value,
+  onCommit,
+  min,
+  max,
+  step,
+  unit,
+}: {
+  label: string;
+  enabled: boolean;
+  onToggle: () => void;
+  value: number;
+  onCommit: (next: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [hint, setHint] = useState<string | null>(null);
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === "-.") {
+      setDraft(String(value));
+      setHint(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(value));
+      setHint(null);
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    setHint(clamped === parsed ? null : `Adjusted to ${clamped}${unit ? ` ${unit}` : ""} (allowed ${min}–${max})`);
+    onCommit(clamped);
+  };
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label className="block text-xs uppercase tracking-widest text-muted-foreground">{label}</label>
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] transition ${
+            enabled
+              ? "border-primary/60 bg-primary/10 text-primary"
+              : "border-border bg-muted/50 text-muted-foreground"
+          }`}
+        >
+          {enabled ? "On" : "Off"}
+        </button>
+      </div>
+      <Input
+        type="text"
+        inputMode="decimal"
+        step={step}
+        value={draft}
+        disabled={!enabled}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setHint(null);
+        }}
+        onBlur={() => {
+          focused.current = false;
+          commit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+        }}
+      />
+      {hint ? <p className="mt-1 text-[10px] text-muted-foreground">{hint}</p> : null}
+    </div>
   );
 }
