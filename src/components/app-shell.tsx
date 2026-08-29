@@ -13,6 +13,7 @@ const NAV = [
   { to: "/explore", label: "Explore", icon: Sparkles },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
   { to: "/data", label: "Data", icon: Settings2 },
+  { to: "/feedback", label: "Feedback", icon: MessageSquarePlus },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {

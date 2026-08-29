@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedDataRouteImport } from './routes/_authenticated/data'
 import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated/explore'
+import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPatternsRouteImport } from './routes/_authenticated/patterns'
 import { Route as AuthenticatedPlaylistsRouteImport } from './routes/_authenticated/playlists'
@@ -47,6 +48,11 @@ const AuthenticatedDataRoute = AuthenticatedDataRouteImport.update({
 const AuthenticatedExploreRoute = AuthenticatedExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFeedbackRoute = AuthenticatedFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/data': typeof AuthenticatedDataRoute
   '/explore': typeof AuthenticatedExploreRoute
+  '/feedback': typeof AuthenticatedFeedbackRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/data': typeof AuthenticatedDataRoute
   '/explore': typeof AuthenticatedExploreRoute
+  '/feedback': typeof AuthenticatedFeedbackRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/patterns': typeof AuthenticatedPatternsRoute
   '/playlists': typeof AuthenticatedPlaylistsRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/data': typeof AuthenticatedDataRoute
   '/_authenticated/explore': typeof AuthenticatedExploreRoute
+  '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/patterns': typeof AuthenticatedPatternsRoute
   '/_authenticated/playlists': typeof AuthenticatedPlaylistsRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/data'
     | '/explore'
+    | '/feedback'
     | '/library'
     | '/patterns'
     | '/playlists'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/data'
     | '/explore'
+    | '/feedback'
     | '/library'
     | '/patterns'
     | '/playlists'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/data'
     | '/_authenticated/explore'
+    | '/_authenticated/feedback'
     | '/_authenticated/library'
     | '/_authenticated/patterns'
     | '/_authenticated/playlists'
@@ -253,6 +265,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof AuthenticatedExploreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/feedback': {
+      id: '/_authenticated/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof AuthenticatedFeedbackRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/library': {
@@ -331,6 +350,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDataRoute: typeof AuthenticatedDataRoute
   AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
+  AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedPatternsRoute: typeof AuthenticatedPatternsRoute
   AuthenticatedPlaylistsRoute: typeof AuthenticatedPlaylistsRoute
@@ -342,6 +362,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDataRoute: AuthenticatedDataRoute,
   AuthenticatedExploreRoute: AuthenticatedExploreRoute,
+  AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedPatternsRoute: AuthenticatedPatternsRoute,
   AuthenticatedPlaylistsRoute: AuthenticatedPlaylistsRoute,
