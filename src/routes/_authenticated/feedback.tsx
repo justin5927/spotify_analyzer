@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Bug, Lightbulb, Loader2, Mail, Map, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { submitFeedback } from "@/lib/feedback.functions";
 
 export const Route = createFileRoute("/_authenticated/feedback")({
   ssr: false,
@@ -58,19 +60,24 @@ function FeedbackPage() {
     },
   });
 
+  const submitServerFn = useServerFn(submitFeedback);
+
   const submit = useMutation({
     mutationFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not signed in");
-      const { error } = await supabase.from("feature_requests").insert({
-        user_id: user.id,
-        kind,
-        title: title.trim(),
-        description: description.trim() || null,
+      const trimmedTitle = title.trim();
+      const trimmedDescription = description.trim();
+
+      if (!trimmedTitle) {
+        throw new Error("Please add a title before submitting.");
+      }
+
+      await submitServerFn({
+        data: {
+          kind,
+          title: trimmedTitle,
+          description: trimmedDescription || null,
+        },
       });
-      if (error) throw error;
     },
     onSuccess: () => {
       setTitle("");
