@@ -1,0 +1,1 @@
+ALTER ROLE authenticated SET work_mem = 32768;
