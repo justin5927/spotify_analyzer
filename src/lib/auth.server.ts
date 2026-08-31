@@ -12,7 +12,7 @@ import {
  * account and everyone gets their own isolated listening history.
  */
 function syntheticEmail(spotifyUserId: string): string {
-  return `spotify_${spotifyUserId.toLowerCase()}@soundmetrics.app`;
+  return `spotify_${spotifyUserId.toLowerCase()}@aoide.app`;
 }
 
 async function admin() {

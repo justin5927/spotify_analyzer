@@ -153,7 +153,7 @@ function AuthPage() {
           try {
             window.opener.postMessage(
               {
-                type: "soundmetrics:signed-in",
+                type: "aoide:signed-in",
                 session: {
                   access_token: result.session.accessToken,
                   refresh_token: result.session.refreshToken,
@@ -220,7 +220,7 @@ function AuthPage() {
           const payload = event.data as
             | { type?: string; session?: { access_token: string; refresh_token: string } }
             | null;
-          if (!payload || payload.type !== "soundmetrics:signed-in") return;
+          if (!payload || payload.type !== "aoide:signed-in") return;
           window.removeEventListener("message", onMessage);
           window.clearInterval(timer);
           if (payload.session) {

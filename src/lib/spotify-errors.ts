@@ -34,4 +34,4 @@ export function isValidClientId(value: string): boolean {
   return /^[0-9a-f]{32}$/i.test(value.trim());
 }
 
-export const CLIENT_ID_KEY = "soundmetrics:spotify_client_id";
+export const CLIENT_ID_KEY = "aoide:spotify_client_id";
