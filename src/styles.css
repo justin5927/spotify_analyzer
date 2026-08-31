@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * aoide design system — a dark "listening room" palette:
+ * Aoide design system — a dark "listening room" palette:
  * near-black cool base, electric lime as the signal colour, coral as the
  * counterweight. All colours are oklch tokens; never hardcode in components.
  */
