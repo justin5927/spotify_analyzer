@@ -18,12 +18,12 @@ export const Route = createFileRoute("/_authenticated/artists/$artistName")({
     const name = decodeURIComponent(params.artistName);
     return {
       meta: [
-        { title: `${name} — SoundMetrics` },
+        { title: `${name} — aoide` },
         {
           name: "description",
           content: `Plays, listening time, top tracks and sound profile for ${name} in your Spotify listening history.`,
         },
-        { property: "og:title", content: `${name} — SoundMetrics` },
+        { property: "og:title", content: `${name} — aoide` },
         {
           property: "og:description",
           content: `Your listening history for ${name}: top tracks, timeline and sound profile.`,

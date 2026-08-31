@@ -1,6 +1,6 @@
 # Your Music Story
 
-Build a music analytics dashboard called "SoundMetrics" that tracks a single user's Spotify listening history over time, backfills it with their official Spotify data export, and enriches it with tempo/genre data from Apple Music's catalog — visualized across multiple timelines. This is a solo/single-user build for now (no multi-user auth isolation needed yet).
+Build a music analytics dashboard called "aoide" that tracks a single user's Spotify listening history over time, backfills it with their official Spotify data export, and enriches it with tempo/genre data from Apple Music's catalog — visualized across multiple timelines. This is a solo/single-user build for now (no multi-user auth isolation needed yet).
 
 ═══════════════════════════════════════
 

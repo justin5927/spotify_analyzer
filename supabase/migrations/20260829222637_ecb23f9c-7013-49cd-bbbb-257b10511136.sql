@@ -26,7 +26,7 @@ INSERT INTO public.roadmap_items (title, detail, tag, sort_order) VALUES
   ('Listening streaks & milestones', 'Track consecutive-day listening streaks and celebrate lifetime milestones.', 'Planned', 10),
   ('Wrapped-style yearly recap', 'An end-of-year summary with your top tracks, artists, and listening patterns.', 'Planned', 20),
   ('Mood-based playlist presets', 'One-tap playlist builder presets like Focus, Workout, and Wind Down.', 'Exploring', 30),
-  ('Friend listening comparisons', 'Compare taste overlap with friends who also use SoundMetrics.', 'Exploring', 40),
+  ('Friend listening comparisons', 'Compare taste overlap with friends who also use aoide.', 'Exploring', 40),
   ('Export charts as images', 'Download any chart as a shareable image.', 'Exploring', 50);
 
 CREATE TABLE public.email_subscribers (
