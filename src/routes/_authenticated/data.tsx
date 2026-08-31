@@ -30,13 +30,13 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/data")({
   head: () => ({
     meta: [
-      { title: "Data & Pipeline — aoide" },
+      { title: "Data & Pipeline — Aoide" },
       {
         name: "description",
         content:
           "Connect Spotify, upload your extended streaming history export, and watch the enrichment pipeline resolve catalog genres.",
       },
-      { property: "og:title", content: "Data & Pipeline — aoide" },
+      { property: "og:title", content: "Data & Pipeline — Aoide" },
       {
         property: "og:description",
         content: "Connect Spotify, import your export, and monitor enrichment progress.",

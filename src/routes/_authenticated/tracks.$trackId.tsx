@@ -15,13 +15,13 @@ import { formatClock, formatDateTime, formatListeningTime, formatNumber } from "
 export const Route = createFileRoute("/_authenticated/tracks/$trackId")({
   head: () => ({
     meta: [
-      { title: "Track detail — aoide" },
+      { title: "Track detail — Aoide" },
       {
         name: "description",
         content:
           "Play history and genre enrichment for a single track in your Spotify listening record.",
       },
-      { property: "og:title", content: "Track detail — aoide" },
+      { property: "og:title", content: "Track detail — Aoide" },
       {
         property: "og:description",
         content: "Play history and genre enrichment for a single track.",

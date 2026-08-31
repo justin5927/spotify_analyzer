@@ -20,13 +20,13 @@ type ViewTab = "tracks" | "artists";
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
-      { title: "aoide — Your Spotify Listening Analytics" },
+      { title: "Aoide — Your Spotify Listening Analytics" },
       {
         name: "description",
         content:
           "A personal listening dashboard: live Spotify history, full export backfill, and genre enrichment across every timeline.",
       },
-      { property: "og:title", content: "aoide — Your Spotify Listening Analytics" },
+      { property: "og:title", content: "Aoide — Your Spotify Listening Analytics" },
       {
         property: "og:description",
         content:

@@ -60,13 +60,13 @@ import {
 export const Route = createFileRoute("/_authenticated/playlists")({
   head: () => ({
     meta: [
-      { title: "Playlist analysis — aoide" },
+      { title: "Playlist analysis — Aoide" },
       {
         name: "description",
         content:
           "Pick playlists from your Spotify account and compare their tempo, key, energy and danceability profiles side by side.",
       },
-      { property: "og:title", content: "Playlist analysis — aoide" },
+      { property: "og:title", content: "Playlist analysis — Aoide" },
       {
         property: "og:description",
         content: "Audio profiles and side-by-side comparison for your Spotify playlists.",
@@ -1144,7 +1144,7 @@ function Playlists() {
           {playlists.data?.needsReconnect && (
             <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border/70 bg-elevated/40 p-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <p>
-                Your Spotify connection needs playlist permissions before aoide can create
+                Your Spotify connection needs playlist permissions before Aoide can create
                 or analyze playlists.
               </p>
               <Button
