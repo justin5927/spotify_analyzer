@@ -17,13 +17,13 @@ import { formatListeningTime, formatNumber } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/patterns")({
   head: () => ({
     meta: [
-      { title: "Patterns — SoundMetrics" },
+      { title: "Patterns — aoide" },
       {
         name: "description",
         content:
           "When you listen: weekly heatmaps, hourly clocks, and genre breakdowns from your Spotify listening record.",
       },
-      { property: "og:title", content: "Patterns — SoundMetrics" },
+      { property: "og:title", content: "Patterns — aoide" },
       {
         property: "og:description",
         content: "Weekly heatmaps, hourly clocks, and genre breakdowns.",

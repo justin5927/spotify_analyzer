@@ -17,17 +17,17 @@ export const Route = createFileRoute("/_authenticated/feedback")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Feedback & Roadmap — SoundMetrics" },
+      { title: "Feedback & Roadmap — aoide" },
       {
         name: "description",
         content:
-          "See what's coming next to SoundMetrics, suggest new features, report bugs, and join the update list.",
+          "See what's coming next to aoide, suggest new features, report bugs, and join the update list.",
       },
-      { property: "og:title", content: "Feedback & Roadmap — SoundMetrics" },
+      { property: "og:title", content: "Feedback & Roadmap — aoide" },
       {
         property: "og:description",
         content:
-          "See what's coming next to SoundMetrics, suggest new features, report bugs, and join the update list.",
+          "See what's coming next to aoide, suggest new features, report bugs, and join the update list.",
       },
     ],
   }),

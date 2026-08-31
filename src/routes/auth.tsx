@@ -22,13 +22,13 @@ import {
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in with Spotify — SoundMetrics" },
+      { title: "Sign in with Spotify — aoide" },
       {
         name: "description",
         content:
           "Sign in with your Spotify account to start tracking your listening history, backfill your export, and explore your own analytics.",
       },
-      { property: "og:title", content: "Sign in with Spotify — SoundMetrics" },
+      { property: "og:title", content: "Sign in with Spotify — aoide" },
       {
         property: "og:description",
         content: "Your own private listening analytics — sign in with Spotify to begin.",
@@ -153,7 +153,7 @@ function AuthPage() {
           try {
             window.opener.postMessage(
               {
-                type: "soundmetrics:signed-in",
+                type: "aoide:signed-in",
                 session: {
                   access_token: result.session.accessToken,
                   refresh_token: result.session.refreshToken,
@@ -220,7 +220,7 @@ function AuthPage() {
           const payload = event.data as
             | { type?: string; session?: { access_token: string; refresh_token: string } }
             | null;
-          if (!payload || payload.type !== "soundmetrics:signed-in") return;
+          if (!payload || payload.type !== "aoide:signed-in") return;
           window.removeEventListener("message", onMessage);
           window.clearInterval(timer);
           if (payload.session) {
@@ -276,7 +276,7 @@ function AuthPage() {
           </div>
 
           <p className="mt-5 text-lg leading-relaxed text-foreground sm:text-xl">
-            Your Spotify history, visualized. SoundMetrics turns every play into
+            Your Spotify history, visualized. aoide turns every play into
             a personal analytics dashboard — timelines, listening patterns, genre
             breakdowns, artist deep-dives, and playlist comparisons.
           </p>

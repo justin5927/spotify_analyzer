@@ -4,7 +4,7 @@
 
 const MUSICBRAINZ_API = "https://musicbrainz.org/ws/2";
 const ACOUSTICBRAINZ_API = "https://acousticbrainz.org/api/v1";
-const USER_AGENT = "SoundMetrics/1.0 (https://tempo-tapestry-tracker.lovable.app)";
+const USER_AGENT = "aoide/1.0 (https://tempo-tapestry-tracker.lovable.app)";
 
 export type AudioFeatures = {
   tempo: number | null;

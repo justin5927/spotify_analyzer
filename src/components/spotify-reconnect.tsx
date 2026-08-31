@@ -63,7 +63,7 @@ export function SpotifyReconnectPanel() {
           const payload = event.data as
             | { type?: string; session?: { access_token: string; refresh_token: string } }
             | null;
-          if (!payload || payload.type !== "soundmetrics:signed-in") return;
+          if (!payload || payload.type !== "aoide:signed-in") return;
           window.removeEventListener("message", onMessage);
           const done = () => {
             setBusy(false);

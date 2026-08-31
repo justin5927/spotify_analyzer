@@ -16,5 +16,5 @@ export async function codeChallengeFrom(verifier: string): Promise<string> {
   return base64Url(new Uint8Array(digest));
 }
 
-export const PKCE_VERIFIER_KEY = "soundmetrics:pkce_verifier";
-export const PKCE_STATE_KEY = "soundmetrics:pkce_state";
+export const PKCE_VERIFIER_KEY = "aoide:pkce_verifier";
+export const PKCE_STATE_KEY = "aoide:pkce_state";

@@ -34,13 +34,13 @@ import {
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({
     meta: [
-      { title: "Explore audio features — SoundMetrics" },
+      { title: "Explore audio features — aoide" },
       {
         name: "description",
         content:
           "Plot tempo, energy, danceability and loudness against genre, artist, hour and year across your Spotify listening history.",
       },
-      { property: "og:title", content: "Explore audio features — SoundMetrics" },
+      { property: "og:title", content: "Explore audio features — aoide" },
       {
         property: "og:description",
         content: "Tempo versus genre, energy scatter plots and cross-cut listening stats.",

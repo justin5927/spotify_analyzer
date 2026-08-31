@@ -16,13 +16,13 @@ type ViewTab = "tracks" | "artists";
 export const Route = createFileRoute("/_authenticated/library")({
   head: () => ({
     meta: [
-      { title: "Library — SoundMetrics" },
+      { title: "Library — aoide" },
       {
         name: "description",
         content:
           "Browse your most played tracks and artists across any window of your Spotify listening history.",
       },
-      { property: "og:title", content: "Library — SoundMetrics" },
+      { property: "og:title", content: "Library — aoide" },
       {
         property: "og:description",
         content: "Your most played tracks and artists across any listening window.",
