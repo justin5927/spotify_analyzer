@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Activity className="h-4.5 w-4.5 text-primary-foreground" strokeWidth={2.5} />
             </span>
             <span className="font-display text-[15px] font-bold tracking-tight">
-              Sound<span className="text-muted-foreground">Metrics</span>
+              aoide
             </span>
           </Link>
 
