@@ -16,7 +16,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { error } = await supabaseAdmin.from("feature_requests").insert({
+    const { error } = await supabaseAdmin.from("feedback_submissions").insert({
       user_id: context.userId,
       kind: data.kind,
       title: data.title,
