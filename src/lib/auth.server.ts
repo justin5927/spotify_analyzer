@@ -35,9 +35,7 @@ async function mintSession(userId: string, fallbackEmail: string) {
     throw new Error(error?.message ?? "Could not create a session");
   }
 
-  if (error || !data.properties?.hashed_token) {
-    throw new Error(error?.message ?? "Could not create a session");
-  }
+
 
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"]!;
   const client = createClient(process.env["SUPABASE_URL"]!, key, {
@@ -133,7 +131,7 @@ export async function signInWithSpotifyCode(input: {
   await db.from("poll_state").upsert({ user_id: userId }, { onConflict: "user_id" });
   await claimLegacyHistory(userId, spotifyUserId);
 
-  const session = await mintSession(email);
+  const session = await mintSession(userId, email);
   return {
     session,
     displayName: profile.display_name ?? spotifyUserId,
