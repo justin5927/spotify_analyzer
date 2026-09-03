@@ -264,9 +264,9 @@ function AuthPage() {
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:py-12 lg:py-16">
-      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
+      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
         {/* Left: value prop */}
-        <div className="flex flex-col justify-center">
+        <div className="flex flex-col">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
               <Activity className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
