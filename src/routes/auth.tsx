@@ -308,8 +308,9 @@ function AuthPage() {
             <li className="flex items-start gap-3">
               <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               <span>
-                <strong className="text-foreground">Playlist analysis</strong> — compare your
-                saved playlists by mood, energy, and track makeup.
+                <strong className="text-foreground">Playlist builder</strong> — filter your library
+                by tempo, key, energy and more, hand-pick and order the tracks, then push the
+                finished playlist straight to Spotify.
               </span>
             </li>
           </ul>
@@ -415,6 +416,19 @@ function AuthPage() {
 
         {/* Right: preview dashboard */}
         <div className="space-y-4">
+          <figure className="overflow-hidden rounded-xl border border-border bg-card">
+            <img
+              src={playlistBuilderImg}
+              alt="Aoide playlist builder matching library tracks by tempo, key, energy and danceability"
+              className="w-full"
+              loading="lazy"
+            />
+            <figcaption className="px-4 py-3 text-xs text-muted-foreground">
+              The playlist builder in action — filter your measured library, pick tracks, and
+              order them before creating the playlist in Spotify.
+            </figcaption>
+          </figure>
+
           <PreviewStats />
 
           <div className="grid gap-4 sm:grid-cols-2">
