@@ -17,6 +17,7 @@ import {
   PreviewStats,
   PreviewTimeline,
 } from "@/components/auth-preview";
+import playlistBuilderImg from "@/assets/playlist-builder.png";
 
 
 export const Route = createFileRoute("/auth")({
@@ -271,14 +272,15 @@ function AuthPage() {
               <Activity className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
             </span>
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Sound<span className="text-muted-foreground">Metrics</span>
+              Aoide
             </h1>
           </div>
 
           <p className="mt-5 text-lg leading-relaxed text-foreground sm:text-xl">
-            Your Spotify history, visualized. Aoide turns every play into
-            a personal analytics dashboard — timelines, listening patterns, genre
-            breakdowns, artist deep-dives, and playlist comparisons.
+            Your Spotify history, measured — then put to work. Aoide charts every
+            play and measures each track's tempo, key, energy, danceability,
+            loudness and brightness, so you can explore your listening and build
+            playlists matched to any sound.
           </p>
 
           <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
@@ -306,8 +308,9 @@ function AuthPage() {
             <li className="flex items-start gap-3">
               <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               <span>
-                <strong className="text-foreground">Playlist analysis</strong> — compare your
-                saved playlists by mood, energy, and track makeup.
+                <strong className="text-foreground">Playlist builder</strong> — filter your library
+                by tempo, key, energy and more, hand-pick and order the tracks, then push the
+                finished playlist straight to Spotify.
               </span>
             </li>
           </ul>
@@ -413,6 +416,19 @@ function AuthPage() {
 
         {/* Right: preview dashboard */}
         <div className="space-y-4">
+          <figure className="overflow-hidden rounded-xl border border-border bg-card">
+            <img
+              src={playlistBuilderImg}
+              alt="Aoide playlist builder matching library tracks by tempo, key, energy and danceability"
+              className="w-full"
+              loading="lazy"
+            />
+            <figcaption className="px-4 py-3 text-xs text-muted-foreground">
+              The playlist builder in action — filter your measured library, pick tracks, and
+              order them before creating the playlist in Spotify.
+            </figcaption>
+          </figure>
+
           <PreviewStats />
 
           <div className="grid gap-4 sm:grid-cols-2">
