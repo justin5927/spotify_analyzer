@@ -20,13 +20,22 @@ async function admin() {
   return supabaseAdmin;
 }
 
-/** Issues a real Supabase session for a user we've already verified via Spotify. */
-async function mintSession(email: string) {
+/**
+ * Issues a real Supabase session for a user we've already verified via Spotify.
+ * Always resolve the account's *stored* email first: `generateLink` silently
+ * creates a brand-new (empty) user when the email is unknown, which is how a
+ * rename of the synthetic email domain orphaned an existing history.
+ */
+async function mintSession(userId: string, fallbackEmail: string) {
   const db = await admin();
+  const existing = await db.auth.admin.getUserById(userId);
+  const email = existing.data?.user?.email ?? fallbackEmail;
   const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
   if (error || !data.properties?.hashed_token) {
     throw new Error(error?.message ?? "Could not create a session");
   }
+
+
 
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"]!;
   const client = createClient(process.env["SUPABASE_URL"]!, key, {
@@ -122,7 +131,7 @@ export async function signInWithSpotifyCode(input: {
   await db.from("poll_state").upsert({ user_id: userId }, { onConflict: "user_id" });
   await claimLegacyHistory(userId, spotifyUserId);
 
-  const session = await mintSession(email);
+  const session = await mintSession(userId, email);
   return {
     session,
     displayName: profile.display_name ?? spotifyUserId,
