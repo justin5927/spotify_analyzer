@@ -17,7 +17,7 @@ import {
   PreviewStats,
   PreviewTimeline,
 } from "@/components/auth-preview";
-import playlistBuilderImg from "@/assets/playlist-builder.png";
+import analyticsPreviewAsset from "@/assets/analytics-preview.png.asset.json";
 
 
 export const Route = createFileRoute("/auth")({
@@ -418,14 +418,14 @@ function AuthPage() {
         <div className="space-y-4">
           <figure className="overflow-hidden rounded-xl border border-border bg-card">
             <img
-              src={playlistBuilderImg}
-              alt="Aoide playlist builder matching library tracks by tempo, key, energy and danceability"
+              src={analyticsPreviewAsset.url}
+              alt="Aoide analytics dashboard showing listening timeline, top genres, hourly clock, and key stats"
               className="w-full"
               loading="lazy"
             />
             <figcaption className="px-4 py-3 text-xs text-muted-foreground">
-              The playlist builder in action — filter your measured library, pick tracks, and
-              order them before creating the playlist in Spotify.
+              Your overview dashboard — plays over time, top genres, listening clock, and the
+              numbers that summarize your taste.
             </figcaption>
           </figure>
 
