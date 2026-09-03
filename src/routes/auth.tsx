@@ -17,6 +17,7 @@ import {
   PreviewStats,
   PreviewTimeline,
 } from "@/components/auth-preview";
+import playlistBuilderImg from "@/assets/playlist-builder.png";
 
 
 export const Route = createFileRoute("/auth")({
@@ -271,14 +272,15 @@ function AuthPage() {
               <Activity className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
             </span>
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Sound<span className="text-muted-foreground">Metrics</span>
+              Aoide
             </h1>
           </div>
 
           <p className="mt-5 text-lg leading-relaxed text-foreground sm:text-xl">
-            Your Spotify history, visualized. Aoide turns every play into
-            a personal analytics dashboard — timelines, listening patterns, genre
-            breakdowns, artist deep-dives, and playlist comparisons.
+            Your Spotify history, measured — then put to work. Aoide charts every
+            play and measures each track's tempo, key, energy, danceability,
+            loudness and brightness, so you can explore your listening and build
+            playlists matched to any sound.
           </p>
 
           <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
