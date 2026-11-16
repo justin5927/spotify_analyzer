@@ -94,9 +94,10 @@ function FeedbackPage() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in to subscribe");
       const { error } = await supabase
         .from("email_subscribers")
-        .insert({ email: value, user_id: user?.id ?? null });
+        .insert({ email: value, user_id: user.id, source: "feedback_page" });
       if (error && error.code !== "23505") throw error;
     },
     onSuccess: () => {
